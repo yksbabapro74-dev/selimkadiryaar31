@@ -9,6 +9,7 @@
 }
 html{background:#000;scroll-behavior:auto}
 body{background:#000;color:var(--kagit);font:400 16px/1.36 var(--metin);font-variant-numeric:normal;padding-bottom:66px}
+body::after{content:"";position:fixed;inset:0;z-index:180;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
 code{font-family:var(--ekran);font-size:.92em}
 ::selection{background:var(--kor);color:#000}
 :focus-visible{outline:1px dotted #fff;outline-offset:1px}

@@ -88,13 +88,13 @@ window.Yonetmen = (function () {
     B.tempo(TEMPO[ad] || 125);
     document.querySelectorAll('.sahne').forEach((s) => { s.hidden = s.id !== ad; });
     kok.dataset.sahne = ad;
-    document.querySelector('meta[name="theme-color"]').content = ad === 'magaza' ? '#e8e7e3' : '#000000';
+    document.querySelector('meta[name="theme-color"]').content = ad === 'magaza' ? '#070908' : '#000000';
     scrollTo(0, 0);
   }
   async function git(ad, v) {
     aktif = ad;
     if (SIRA.includes(ad) && ad !== 'magaza') depo.yaz('perde', ad);
-    sesD.hidden = ad === 'magaza';
+    sesD.hidden = false;
     goster(ad);
     if (sahneler[ad]) await sahneler[ad](v);
   }

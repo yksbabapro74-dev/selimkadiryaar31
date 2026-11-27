@@ -8,7 +8,7 @@
   const kok = $('#oda'), izgara = $('#o-izgara'), buyuk = $('#o-b'), bc = buyuk.getContext('2d');
   const BW = buyuk.width, BH = buyuk.height;
   const etiket = $('#o-etiket'), notEl = $('#o-not'), barEl = $('#o-bar'), saatEl = $('#o-saat');
-  const butunlukEl = $('#o-butunluk'), temizleBtn = $('#o-temizle');
+  const butunlukEl = $('#o-butunluk'), temizleBtn = $('#o-temizle'), salterBtn = $('#o-salter'), haritaIz = $('#oh-iz');
   const giris = $('#o-giris'), girisYazi = $('#o-giris-yazi'), girisIs = $('#o-giris-is');
   const iki = (n) => String(n).padStart(2, '0');
 
@@ -89,6 +89,7 @@
   let parazit = new Map(), durumHarita = new Map(), kapali = new Set(), tamBakis = 0, hareketHucre = -1, hareketBitis = 0;
   let kirpmaSayi = 0, gosterilenDk = -1, butunluk = 100, anomali = null, sonrakiAnomali = 0, ilkAnomali = true;
   let dinlemeBitis = 0, dinlemeBas = 0, dinlenenAdim = new Set(), sonFare = null;
+  let haritaBogum = [], haritaBitis = 0, salterKullandi = false, salterTutZ = 0, salterTamamZ = 0;
   const izin = { hareketIlk: 2 };
 
   const konum = () => {
@@ -110,6 +111,66 @@
   function temizleDugmeGuncelle() {
     if (!temizleBtn) return;
     temizleBtn.disabled = !(oyunda && anomali && secili === anomali.kameraIdx);
+  }
+  function haritaKur() {
+    if (!haritaIz || haritaBogum.length) return;
+    for (let i = 0; i < YOL.length; i++) {
+      const b = document.createElement('span');
+      b.className = 'oh-bogum';
+      haritaIz.appendChild(b);
+      haritaBogum.push(b);
+    }
+  }
+  function haritaGuncelle(parlat) {
+    if (!haritaBogum.length) return;
+    if (parlat) haritaBitis = performance.now() + 1800;
+    const yol = Math.min(YOL.length - 1, Math.floor(adim / 2));
+    const goster = yol >= 6 || performance.now() < haritaBitis;
+    haritaBogum.forEach((b, i) => {
+      b.classList.toggle('iz', goster && i === yol && yol < 6);
+      b.classList.toggle('tehlike', goster && i === yol && yol >= 6);
+    });
+    if (salterBtn) {
+      salterBtn.hidden = !oyunda || salterKullandi || adim < 14;
+    }
+  }
+  if (salterBtn) {
+    const salterBirak = () => {
+      clearInterval(salterTutZ);
+      clearTimeout(salterTamamZ);
+      salterBtn.classList.remove('tutuluyor');
+      if (!salterKullandi) salterBtn.textContent = '[KAPI ŞALTERİNİ BASILI TUT]';
+    };
+    salterBtn.addEventListener('pointerdown', (e) => {
+      if (!oyunda || salterKullandi || adim < 14) return;
+      e.preventDefault();
+      salterBtn.classList.add('tutuluyor');
+      salterBtn.textContent = '[KİLİTLENİYOR — BIRAKMA]';
+      salterTutZ = setInterval(() => {
+        if (!oyunda) { salterBirak(); return; }
+        Ses.vurus(0.85);
+        Sn.titret(50);
+      }, 420);
+      salterTamamZ = setTimeout(() => {
+        salterBirak();
+        if (!oyunda || salterKullandi) return;
+        salterKullandi = true;
+        salterBtn.disabled = true;
+        salterBtn.textContent = '[ŞALTER ATTI]';
+        Ses.degauss(0.6);
+        const onceki = konum();
+        adim = Math.max(0, adim - 4);
+        birikim = 0;
+        const sonraki = konum();
+        yanyana(onceki, sonraki);
+        haritaGuncelle(true);
+        notYaz('Kapı şalteri indi. Geri çekildi.');
+        setTimeout(() => { if (oyunda && performance.now() > dinlemeBitis) notYaz(''); }, 2600);
+      }, azalt ? 500 : 2400);
+    });
+    salterBtn.addEventListener('pointerup', salterBirak);
+    salterBtn.addEventListener('pointercancel', salterBirak);
+    salterBtn.addEventListener('pointerleave', salterBirak);
   }
 
   // ---------- çizim ----------
@@ -327,6 +388,7 @@
       yanyana(onceki, sonraki);
       hareketHucre = sonraki;
       hareketBitis = performance.now() + (izin.hareketIlk > 0 ? 3600 : 1300);
+      haritaGuncelle(true);
       if (izin.hareketIlk > 0) {
         izin.hareketIlk -= 1;
         notYaz(`Hareket: ${ISIM(sonraki)}.`);
@@ -565,6 +627,14 @@
     izin.hareketIlk = 2;
     gosterilenDk = -1;
     butunlukYaz();
+    haritaKur();
+    salterKullandi = false;
+    if (salterBtn) {
+      salterBtn.disabled = false;
+      salterBtn.hidden = true;
+      salterBtn.textContent = '[KAPI ŞALTERİNİ BASILI TUT]';
+    }
+    haritaGuncelle(false);
     etiketYaz();
     saatYaz(0);
     notYaz('');
@@ -629,6 +699,7 @@
         return;
       }
       if (B.hazirMi() && !B.d.yuzVar) birikim += 0.3;
+      haritaGuncelle(false);
     }, 1000);
     // Sahte hareketler: boş kamerada bir şey değişir, göz oraya kayar.
     (function aldat() {

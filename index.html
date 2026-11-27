@@ -1,130 +1,121 @@
 <!doctype html>
 <!-- Kaynağa baktın. Yüzüne bakmaktan kolay, değil mi. -->
 <!--
-     TODO(selim): mağaza sayfasını düzelt. düzeltmeyeceğim. tamam.
+     TODO(selim): düğüm 31 önbelleğini temizle. temizlenmiyor. tamam.
      TODO(selim): /sessizoda bağlantısını kaldır. kaldırdım. yorum kaldı. tamam.
      TODO(selim): kamera 16'yı kapat. kapanmıyor.
-     NOT: eski sürüm hâlâ /kat31.html altında. silmedim. silinmiyor.
+     NOT: eski arşiv hâlâ /kat31.html altında. silmedim. silinmiyor.
 -->
 <html lang="tr">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://ipwho.is https://ipapi.co https://api.open-meteo.com; font-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>kaset_31_son_derleme · raf</title>
+<title>DÜĞÜM 31 // MANYETİK KAYIT İNCELEME SİSTEMİ</title>
 <meta name="description" content="Yanlış düğüme düştü. Açma.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#e8e7e3">
+<meta name="theme-color" content="#070908">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="selimkadiryaar31.online">
 <meta property="og:title" content="bu bağlantı sana gönderilmedi.">
 <meta property="og:description" content="Yanlış düğüme düştü. Açma.">
 <meta property="og:url" content="https://selimkadiryaar31.online/">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23ddd'/%3E%3Cpath fill='%23555' d='M3 3h10v10H3z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/gece.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%23070908'/%3E%3Cpath fill='%23e0241a' d='M6 6h4v4H6z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/gece.css?v=31.5">
 <script>document.documentElement.className='js';try{if(localStorage.getItem('kadim.bitti'))document.documentElement.classList.add('olu')}catch(e){}</script>
-<noscript><style>body>*{display:none!important}body::before{content:"Bu oyun betik olmadan açılmaz.";display:block;padding:40vh 18px 0;text-align:center}</style></noscript>
+<noscript><style>body>*{display:none!important}body::before{content:"Bu kayıt betik olmadan açılmaz.";display:block;padding:40vh 18px 0;text-align:center;color:#c8c6b8;background:#070908}</style></noscript>
 </head>
 <body>
 
-<!-- ======================= mağaza ======================= -->
+<!-- ======================= düğüm 31 giriş terminali ======================= -->
 <div class="sahne" id="magaza" data-sahne="magaza">
-  <header class="m-ust">
-    <a class="m-logo" href="./">raf<span>.</span></a>
-    <form class="m-ara" id="m-ara-form" autocomplete="off"><label class="gizli" for="m-ara">Oyun ara</label><input id="m-ara" type="search" placeholder="oyun ara" spellcheck="false"></form>
-    <button type="button" class="m-giris" id="m-giris">giriş yap</button>
+  <header class="t-ust">
+    <span><span class="t-rec"><i>●</i> HAT AÇIK</span> · <b>ARŞİV DÜĞÜMÜ // SEKTÖR -31</b></span>
+    <span class="t-ust-sag"><span id="m-oynayan">AKTİF İZLEYİCİ: 1</span> · <span id="m-saat-ust">--:--:--</span></span>
   </header>
-  <p class="m-ara-sonuc" id="m-ara-sonuc" hidden></p>
 
-  <main class="m-sayfa">
-    <h1 class="m-baslik">kaset_31_son_derleme</h1>
-    <p class="m-yapimci">yükleyen: <a href="#m-gelistirici">selimkadiryaar31</a> · düğüm: yerel önbellek · <span id="m-takipci">0 abone</span></p>
+  <main class="t-sayfa">
+    <div class="t-baslik-kutu">
+      <p class="t-kod">KASET #031 // KURTARILAN MANYETİK BANT</p>
+      <h1 class="m-baslik">DÜĞÜM 31 // KASET_031.BIN</h1>
+      <p class="m-yapimci">kaynak: <a href="#m-gelistirici">selimkadiryaar31</a> · durum: karantina önbelleği · <span id="m-takipci">0 bağlı</span></p>
+    </div>
 
-    <div class="m-duzen">
-      <div class="m-sol">
-        <div class="m-kapak">
-          <img id="m-kapak-resim" data-resim="suret/model.png" hidden width="340" height="385" alt="Önizleme karesi: ince bir sopanın ucunda duran yüz.">
-          <p class="m-kapak-yazi">önizleme karesi bozuk (sektör 31)</p>
+    <div class="t-izgara">
+      <div class="t-sol">
+        <div class="t-monitor m-kapak">
+          <canvas id="m-sinyal" width="360" height="200" role="img" aria-label="Manyetik bant sinyal monitörü"></canvas>
+          <img id="m-kapak-resim" data-resim="kamera/c10_uzak.jpg" hidden width="480" height="360" alt="Gece, gözetleme kamerası görüntüsü.">
+          <span class="t-osd t-osd-ust">KASET #031 // İZ_16</span>
+          <p class="m-kapak-yazi t-osd t-osd-alt" id="m-kapak-yazi">SİNYAL KİLİTLENMEDİ — ANAHTAR BEKLENİYOR</p>
         </div>
-        <ul class="m-ekranlar" aria-label="Önizleme kareleri">
-          <li class="m-kirik" data-yazi="kare_01.png"><img data-resim="suret/model.png" width="340" height="385" alt="Kare 01" hidden><span>kare_01.png<br>okunamadı</span></li>
-          <li class="m-kirik" data-yazi="koridor_03.jpg"><img data-resim="kamera/c03_bos.jpg" width="480" height="360" alt="Boş bir koridor, gözetleme kamerası açısı" hidden><span>koridor_03.jpg<br>okunamadı</span></li>
-          <li class="m-kirik"><span>sektör_31.raw<br>erişim yok</span></li>
+
+        <section class="t-kart t-dosya">
+          <h2>VAKA KAYDI: DOSYA-31 / SINIFLANDIRILMAMIŞ</h2>
+          <p class="m-aciklama" id="m-aciklama">1921 tarihli okul arşiv fotoğrafının arka sırasında kayıtlarda bulunmayan bir kişi tespit edildi.</p>
+          <p class="t-par">Aynı biyometrik izin 1969, 1996, 2004 ve 2013 ağ düğümlerinde de bulunduğu; kaydı açan terminallerde <span class="t-sansur" tabindex="0">kameranın arkasında ikinci bir varlık</span> oluştuğu rapor edilmiştir.</p>
+          <ul class="t-kural">
+            <li><span>KURAL I:</span> Görüntüdeki figürle göz teması kurulduğunda ekranı kapatmayın.</li>
+            <li><span>KURAL II:</span> <span class="t-sansur" tabindex="0">Odanızda tanıdık bir ses adınızı söylerse cevap vermeyin.</span></li>
+          </ul>
+        </section>
+
+        <ul class="m-ekranlar" aria-label="Önizleme sektörleri">
+          <li class="m-kirik" data-yazi="SEKTÖR 01 // SURET"><img data-resim="suret/model.png" width="340" height="385" alt="Kare 01" hidden><span>SEKTÖR 01 // SURET<br>kilitli</span></li>
+          <li class="m-kirik" data-yazi="SEKTÖR 03 // KORİDOR"><img data-resim="kamera/c03_bos.jpg" width="480" height="360" alt="Boş koridor" hidden><span>SEKTÖR 03 // KORİDOR<br>kilitli</span></li>
+          <li class="m-kirik"><span>SEKTÖR 16 // BU ODA<br>erişim yok</span></li>
         </ul>
 
-        <section class="m-kart">
-          <h2>Kayıt açıklaması</h2>
-          <p class="m-aciklama" id="m-aciklama">kayıt yazılımı.</p>
-        </section>
-
-        <section class="m-kart">
-          <h2>Derleme geçmişi</h2>
-          <p class="m-surum"><b id="m-surum-no">derleme #31</b> <span id="m-surum-yazi">bağlantı kaydı temizlendi.</span></p>
-          <p class="m-soluk">Önceki 30 derleme geri çağrıldı.</p>
-        </section>
-
-        <section class="m-kart">
-          <h2>Kayıt notları</h2>
-          <dl class="m-sss">
-            <div><dt>Bu yazılım ne işe yarıyor?</dt><dd>Kayıt tutar. Eksikleri tamamlar.</dd></div>
-            <div><dt>Kayıt dosyası nereye yazılıyor?</dt><dd>Yalnızca bu tarayıcının belleğine.</dd></div>
-            <div><dt>Nasıl kapatılıyor?</dt><dd class="m-bos">(bu başlık kaldırıldı)</dd></div>
-            <div><dt>Yükleyiciye ulaşılabiliyor mu?</dt><dd>görüldü.</dd></div>
-          </dl>
-        </section>
-
-        <section class="m-kart" id="m-yorumlar">
-          <h2>Düğüm günlüğü <span class="m-soluk" id="m-yorum-sayi">(0)</span></h2>
+        <section class="t-kart" id="m-yorumlar">
+          <h2>DÜĞÜM GÜNLÜĞÜ <span class="m-soluk" id="m-yorum-sayi">(0)</span></h2>
           <ol class="m-yorum-liste" id="m-yorum-liste"></ol>
           <p class="m-soluk" id="m-yorum-bos">Bu tarayıcıda henüz oturum kaydı yok.</p>
           <p class="m-yaziyor" id="m-yaziyor" hidden></p>
         </section>
       </div>
 
-      <aside class="m-sag">
-        <div class="m-kart m-al">
-          <p class="m-fiyat">Arşiv kopyası (erişim kısıtlı)</p>
-          <button type="button" class="m-oyna" id="m-oyna">Kaydı başlat</button>
+      <aside class="t-sag">
+        <div class="t-kart t-erisim">
+          <p class="m-fiyat">DURUM: KARANTİNA ÖNBELLEĞİ (31,0 MB)</p>
+          <button type="button" class="m-oyna" id="m-oyna">[KAYDI YÜKLE VE BAŞLAT]</button>
           <form class="m-anahtar" id="m-anahtar" autocomplete="off" hidden>
-            <label for="m-anahtar-girdi">Erişim anahtarı</label>
+            <label for="m-anahtar-girdi">ERİŞİM ANAHTARI:</label>
             <div class="m-anahtar-satir">
               <input id="m-anahtar-girdi" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-              <button type="submit">gönder</button>
+              <button type="submit">doğrula</button>
             </div>
             <p class="m-anahtar-cevap" id="m-anahtar-cevap" aria-live="polite"></p>
           </form>
           <div class="m-devam" id="m-devam" hidden></div>
-          <p class="m-uyari">Yüksek kontrastlı manyetik bant titremesi, ani sinyal sıçraması ve çift kanallı ses içerir.</p>
+          <p class="m-uyari">UYARI: Yüksek kontrastlı VHS tarama bozulması, ani frekans sıçraması ve çift kanallı (3B) ses içerir.</p>
         </div>
 
-        <dl class="m-kart m-bilgi">
-          <div><dt>Durum</dt><dd>Yayından kaldırıldı (önbellekte)</dd></div>
-          <div id="m-cikis-satir" hidden><dt>Süre</dt><dd id="m-cikis"></dd></div>
-          <div><dt>Son değişiklik</dt><dd id="m-guncel">az önce</dd></div>
-          <div><dt>Erişim</dt><dd id="m-indirme">0</dd></div>
-          <div><dt>Şu an açık</dt><dd id="m-oynayan">1</dd></div>
-          <div><dt>Ortam</dt><dd>Bu tarayıcı</dd></div>
-          <div><dt>Bant</dt><dd>31,0 MB · yerel bellek</dd></div>
-        </dl>
-
-        <section class="m-kart">
-          <h2>Sistem doğrulaması</h2>
-          <dl class="m-gerek">
-            <div><dt>İşletim sistemi</dt><dd id="m-os">okunuyor…</dd></div>
+        <section class="t-kart">
+          <h2>CANLI DÜĞÜM TELEMETRİSİ</h2>
+          <dl class="t-telemetri m-gerek">
+            <div><dt>Bölge / Ağ</dt><dd id="m-konum">taranıyor…</dd></div>
+            <div><dt>Dış ortam</dt><dd id="m-hava">ölçülüyor…</dd></div>
+            <div><dt>Sistem</dt><dd id="m-os">okunuyor…</dd></div>
             <div><dt>Görüntü birimi</dt><dd id="m-gpu">okunuyor…</dd></div>
-            <div><dt>Yenileme</dt><dd id="m-hz">—</dd></div>
-            <div><dt>Kamera</dt><dd>isteğe bağlı (yerel)</dd></div>
-            <div><dt>Kulaklık</dt><dd>önerilir</dd></div>
-            <div><dt>Ortam ışığı</dt><dd>kapalı önerilir</dd></div>
+            <div><dt>Tarama hızı</dt><dd id="m-hz">—</dd></div>
+            <div id="m-cikis-satir" hidden><dt>Süre</dt><dd id="m-cikis"></dd></div>
+            <div><dt>Son değişiklik</dt><dd id="m-guncel">az önce</dd></div>
+            <div><dt>Önceki erişim</dt><dd id="m-indirme">0</dd></div>
           </dl>
         </section>
 
-        <section class="m-kart" id="m-gelistirici">
-          <h2>Yükleyen</h2>
+        <section class="t-kart">
+          <h2>DERLEME BİLGİSİ</h2>
+          <p class="m-surum"><b id="m-surum-no">derleme #31</b> · <span id="m-surum-yazi">bağlantı kaydı temizlendi.</span></p>
+          <p class="m-soluk">Önceki 30 derleme geri çağrıldı.</p>
+        </section>
+
+        <section class="t-kart" id="m-gelistirici">
+          <h2>KAYIT SAHİBİ</h2>
           <p class="m-gelistirici-ad">
             <img data-resim="suret/avatar.png" width="44" height="44" alt="">
-            <span><b>selimkadiryaar31</b><br><small>son etkinlik: bu oturum · yanıt oranı: %0</small></span>
+            <span><b>KOD: selimkadiryaar31</b><br><small>durum: bu oturumu izliyor · yanıt: %0</small></span>
           </p>
           <p class="m-soluk">Not: Yorum bırakmayın. Okunuyor.</p>
         </section>
@@ -132,15 +123,15 @@
     </div>
   </main>
 
-  <footer class="m-alt">
-    <p>raf · önbellek düğümü 31 · Kamera veya mikrofon yalnızca açık onayınızla açılır ve yalnızca bu sekmenin belleğinde işlenir; hiçbir görüntü veya ses kaydı dışarı gönderilmez.</p>
-    <p><button type="button" class="m-sil" id="kaydi-sil">yerel kaydı sil</button><span id="m-eski-kapsam" hidden> · <a href="kat31.html">ham arşiv (kat -31)</a></span></p>
+  <footer class="t-alt">
+    <p>DÜĞÜM 31 · Kamera ve mikrofon yalnızca açık onayınızla ve yalnızca bu sekmenin belleğinde çalışır; dışarı veri gönderilmez.</p>
+    <p><button type="button" class="m-sil" id="kaydi-sil">[yerel belleği sıfırla]</button><span id="m-eski-kapsam" hidden> · <a href="kat31.html">[ham arşiv: kat -31]</a></span></p>
   </footer>
 </div>
 
-<!-- ======================= karakter oluştur ======================= -->
+<!-- ======================= perde 1: biyometrik kalibrasyon ======================= -->
 <section class="sahne koyu" id="karakter" data-sahne="karakter" hidden>
-  <header class="k-ust"><span>BANT KALİBRASYONU</span><span id="k-adim">1/4</span></header>
+  <header class="k-ust"><span>BANT KALİBRASYONU // BİYOMETRİK TARAMA</span><span id="k-adim">1/4</span></header>
   <div class="k-duzen">
     <div class="k-gorsel" id="k-gorsel">
       <canvas id="k-tuval" width="240" height="180" role="img" aria-label="Biyometrik kalibrasyon önizlemesi"></canvas>
@@ -149,6 +140,16 @@
     <div class="k-sag">
       <p class="k-yazi" id="k-yazi" aria-live="polite"></p>
       <div class="k-is" id="k-is"></div>
+      <div class="k-oran-kutu" id="k-oran-kutu" data-asama="1" aria-hidden="true">
+        <div class="ko-kol">
+          <span class="ko-bas">REFERANS: İNSAN</span>
+          <svg viewBox="0 0 60 90" class="ko-svg ref"><circle cx="30" cy="18" r="9"/><path d="M18 32h24l3 34H15z"/></svg>
+        </div>
+        <div class="ko-kol">
+          <span class="ko-bas">KAYIT: SK-31</span>
+          <svg viewBox="0 0 60 90" class="ko-svg anom"><circle cx="30" cy="18" r="9"/><path d="M18 32h24l3 34H15z"/></svg>
+        </div>
+      </div>
       <dl class="k-nitelik">
         <div><dt>Ad</dt><dd id="k-ad">—</dd></div>
         <div><dt>Gövde</dt><dd>sonra gelecek</dd></div>
@@ -159,15 +160,16 @@
   </div>
 </section>
 
-<!-- ======================= iniş ======================= -->
+<!-- ======================= perde 2: iniş (bant geri sarma) ======================= -->
 <section class="sahne" id="inis" data-sahne="inis" hidden>
+  <header class="inis-bar"><span class="inis-rec">◀◀ GERİ SARILIYOR</span><span id="inis-surum">KASET #031</span><span class="inis-iz">İZ BOZULMASI: AKTİF</span></header>
   <div id="inis-katman"></div>
-  <p class="inis-surum" id="inis-surum" aria-hidden="true"></p>
 </section>
 
-<!-- ======================= kamera odası ======================= -->
+<!-- ======================= perde 3: gözetleme istasyonu ======================= -->
 <section class="sahne koyu" id="oda" data-sahne="oda" hidden>
   <header class="o-ust"><span class="o-rec"><i>●</i> <span id="o-saat">03:41</span></span><span id="o-baslik">16 KAMERA</span><span class="o-butunluk" id="o-butunluk">BANT: %100</span><span id="o-sag"></span></header>
+  <div class="o-harita" id="o-harita" aria-hidden="true"><span class="oh-uc">DIŞARI</span><div class="oh-iz" id="oh-iz"></div><span class="oh-uc kor">CAM 16 (SEN)</span></div>
   <div class="o-duzen">
     <div class="o-buyuk" id="o-buyuk">
       <canvas id="o-b" width="480" height="360" role="img" aria-label="Seçili kamera"></canvas>
@@ -178,6 +180,7 @@
   </div>
   <div class="o-aksiyon">
     <button type="button" class="o-temizle" id="o-temizle" disabled>[PARAZİT TEMİZLE]</button>
+    <button type="button" class="o-salter" id="o-salter" hidden>[KAPI ŞALTERİNİ BASILI TUT]</button>
     <span class="o-ipucu" id="o-ipucu">Boşluk / Dokun: parazitli kamerayı temizler</span>
   </div>
   <p class="o-not" id="o-not" aria-live="polite"></p>
@@ -187,7 +190,7 @@
   </div>
 </section>
 
-<!-- ======================= arkanda ======================= -->
+<!-- ======================= perde 4: arkanda ======================= -->
 <section class="sahne koyu" id="arkanda" hidden>
   <canvas id="a-t" width="320" height="240" role="img" aria-label="CAM 16: bu oda"></canvas>
   <p class="a-osd" aria-hidden="true"><span class="o-rec"><i>●</i> CAM 16</span> <span id="a-saat"></span></p>
@@ -200,7 +203,7 @@
 <section class="sahne koyu" id="final" data-sahne="final" hidden>
   <div class="f-jenerik" id="f-jenerik" aria-live="polite"></div>
   <div class="f-sonra" id="f-sonra" hidden>
-    <h2 class="f-baslik">Oyun çıktı.</h2>
+    <h2 class="f-baslik">Kayıt tamamlandı.</h2>
     <figure class="f-foto" id="f-foto1" hidden><div class="f-kare" id="f-k1"><canvas id="f-t1" role="img"></canvas></div><figcaption id="f-c1"></figcaption><button type="button" class="f-dugme" data-indir="1">indir</button></figure>
     <figure class="f-foto" id="f-foto2" hidden><canvas id="f-t2" role="img"></canvas><figcaption id="f-c2"></figcaption><button type="button" class="f-dugme" data-indir="2">indir</button></figure>
     <p class="f-soluk" id="f-gizlilik"></p>
@@ -215,32 +218,32 @@
       </form>
       <p class="f-kapi-cevap" id="f-kapi-cevap" aria-live="polite"></p>
     </div>
-    <p class="f-yollar"><a class="f-dugme" href="kat31.html" id="f-arsiv">arşive in</a> <button type="button" class="f-dugme" id="f-bastan">baştan al</button> <button type="button" class="f-dugme" id="f-sil">kaydımı sil</button></p>
+    <p class="f-yollar"><a class="f-dugme" href="kat31.html" id="f-arsiv">ham arşive in (kat -31)</a> <button type="button" class="f-dugme" id="f-bastan">baştan al</button> <button type="button" class="f-dugme" id="f-sil">kaydımı sil</button></p>
   </div>
 </section>
 
 <button type="button" id="kamera-rozet" hidden>kamera açık · kapat</button>
 <button type="button" id="ses-dugme" hidden>ses: kapalı</button>
 <div id="perde-kara" aria-hidden="true" hidden></div>
-<div id="acil-yayin" hidden aria-live="assertive"><div class="ay-ic"><p class="ay-baslik">ACİL DURUM YAYIN KESİNTİSİ // YEREL DÜĞÜM 31</p><div class="ay-cizgi"></div><p class="ay-govde" id="ay-govde"></p><p class="ay-alt" id="ay-alt"></p></div></div>
+<div id="acil-yayin" hidden aria-live="assertive"><div class="ay-ic" id="ay-ic"><p class="ay-baslik" id="ay-baslik">ACİL DURUM YAYIN KESİNTİSİ // YEREL DÜĞÜM 31</p><div class="ay-cizgi"></div><p class="ay-govde" id="ay-govde"></p><p class="ay-alt" id="ay-alt"></p></div></div>
 <div id="siyah-ayna" hidden><div class="sa-siluet" id="sa-siluet"><i class="sa-goz"></i><i class="sa-goz"></i></div><p class="sa-yazi" id="sa-yazi"></p></div>
 
-<script src="js/ortak.js"></script>
-<script src="js/veri.js"></script>
-<script src="js/sifre.js"></script>
-<script src="js/ses.js"></script>
-<script src="js/ayar.js"></script>
-<script src="js/davet-veri.js"></script>
-<script src="js/davet.js"></script>
-<script src="js/bakis.js"></script>
-<script src="js/sensor.js"></script>
-<script src="js/yonetmen.js"></script>
-<script src="js/magaza.js"></script>
-<script src="js/karakter.js"></script>
-<script src="js/inis.js"></script>
-<script src="js/kameraodasi.js"></script>
-<script src="js/arkanda.js"></script>
-<script src="js/final.js"></script>
+<script src="js/ortak.js?v=31.5"></script>
+<script src="js/veri.js?v=31.5"></script>
+<script src="js/sifre.js?v=31.5"></script>
+<script src="js/ses.js?v=31.5"></script>
+<script src="js/ayar.js?v=31.5"></script>
+<script src="js/davet-veri.js?v=31.5"></script>
+<script src="js/davet.js?v=31.5"></script>
+<script src="js/bakis.js?v=31.5"></script>
+<script src="js/sensor.js?v=31.5"></script>
+<script src="js/yonetmen.js?v=31.5"></script>
+<script src="js/magaza.js?v=31.5"></script>
+<script src="js/karakter.js?v=31.5"></script>
+<script src="js/inis.js?v=31.5"></script>
+<script src="js/kameraodasi.js?v=31.5"></script>
+<script src="js/arkanda.js?v=31.5"></script>
+<script src="js/final.js?v=31.5"></script>
 <script>Yonetmen.basla();</script>
 </body>
 </html>

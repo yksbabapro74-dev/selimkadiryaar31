@@ -6,7 +6,11 @@
   const $ = (s) => document.querySelector(s);
   const tuval = $('#k-tuval'), c = tuval.getContext('2d', { willReadFrequently: true });
   const W = tuval.width, H = tuval.height;
-  const yaziEl = $('#k-yazi'), isEl = $('#k-is'), osdEl = $('#k-osd'), adimEl = $('#k-adim');
+  const yaziEl = $('#k-yazi'), isEl = $('#k-is'), osdEl = $('#k-osd'), adimEl = $('#k-adim'), oranKutu = $('#k-oran-kutu');
+  const adimYaz = (n) => {
+    adimEl.textContent = `${n}/4`;
+    if (oranKutu) oranKutu.dataset.asama = String(n);
+  };
 
   let gorunum = 'cizim', dongude = false, noktalar = false, donuk = null, parazit = 0, suretGoster = false;
   const yaz = (m, s) => Y.daktilo(yaziEl, m, s);
@@ -132,7 +136,7 @@
 
   // ---------- adımlar ----------
   async function adAdimi() {
-    adimEl.textContent = '1/4';
+    adimYaz(1);
     const davetli = D.ad();
     if (davetli && D.var()) {
       $('#k-ad').textContent = davetli;
@@ -178,7 +182,7 @@
   }
 
   async function sesAdimi() {
-    adimEl.textContent = '2/4';
+    adimYaz(2);
     await yaz('Bu oyun sesle daha kötü. Kulaklığın var mı?');
     const s = await dugmeler([
       { yazi: 'taktım', deger: 'kulaklik' },
@@ -209,7 +213,7 @@
   }
 
   async function kameraAdimi() {
-    adimEl.textContent = '3/4';
+    adimYaz(3);
     await yaz('Yüz taraması.');
     const not = document.createElement('p');
     isEl.textContent = '';
@@ -300,7 +304,7 @@
     return true;
   }
   async function tarama() {
-    adimEl.textContent = '4/4';
+    adimYaz(4);
     const bulundu = await yuzBekle();
     if (!B.acikMi()) return cizim();
     if (!bulundu) {
@@ -351,7 +355,7 @@
   }
   async function cizim() {
     gorunum = 'cizim';
-    adimEl.textContent = '4/4';
+    adimYaz(4);
     parazit = performance.now() + 300;
     await yaz('Peki. Seni çizeriz.');
     await bekle(2600);

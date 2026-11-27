@@ -468,22 +468,36 @@ window.Arkanda = (function () {
 
   // ---------- acil durum yayın kesintisi (EAS) & masaüstü siyah ayna ----------
   async function acilYayin() {
-    const el = $('#acil-yayin'), govde = $('#ay-govde'), alt = $('#ay-alt');
+    const el = $('#acil-yayin'), ic = $('#ay-ic'), govde = $('#ay-govde'), alt = $('#ay-alt');
     if (!el) return;
+    if (ic) ic.classList.remove('bozuldu');
     const yer = (window.Veri && window.Veri.konumKisa()) || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'YEREL'; } })();
-    const satirlar = [
+    const resmi = [
       `BÖLGE: ${yer.toUpperCase()}`,
       'KONUT İÇİ GÖZETLEME UYARISI (KOD 31):',
-      'BULUNDUĞUNUZ ODADA İKİNCİ BİR VARLIK TESPİT EDİLDİ.',
-      'YÜZ VE GÖVDE ORANLARI İNSAN ÖLÇÜLERİYLE UYUŞMUYOR.',
-      'EKRANDAN GÖZÜNÜZÜ AYIRMAYIN. ARKAYA DÖNMEYİN.',
+      '1. EKRANDAN GÖZÜNÜZÜ AYIRMAYIN.',
+      '2. KAPIYI KİLİTLEYİN.',
+      '3. ARKAYA DÖNMEYİN.',
     ];
-    govde.textContent = satirlar.join('\n');
+    govde.textContent = resmi.join('\n');
     alt.textContent = 'OTOMATİK KAYIT SÜRÜYOR · 04:12';
     el.hidden = false;
-    Ses.acilSinyal(azalt ? 0.6 : 4.2, 0.14);
-    await uyu(azalt ? 700 : 4600);
+    Ses.acilSinyal(azalt ? 0.6 : 4.6, 0.14);
+    await uyu(azalt ? 400 : 2800);
+    if (!azalt) {
+      if (ic) ic.classList.add('bozuldu');
+      Ses.parazit(0.2, 0.18);
+      govde.textContent = [
+        'BÖLGE: BU ODA',
+        '1. KAPIYI KİLİTLEME.',
+        '2. ZATEN İÇERİDEYİM.',
+        '3. ŞİMDİ CAM 16\'YA BAK.',
+      ].join('\n');
+      alt.textContent = '04:12 // GEÇ KALDIN';
+      await uyu(2000);
+    }
     el.hidden = true;
+    if (ic) ic.classList.remove('bozuldu');
     Ses.parazit(0.25, 0.12);
   }
 

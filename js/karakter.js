@@ -1,14 +1,14 @@
-// Karakter oluştur: adın, kulaklığın, yüzün. Yüz zorunlu değil. Çizilir de.
+// Kalibrasyon: adın, kulaklığın, yüzün, gülümseme yasağı ve suret eşleşmesi.
 (function () {
   'use strict';
-  const O = window.Ortak, Ses = window.Ses, B = window.Bakis, D = window.Davet, Y = window.Yonetmen, Sn = window.Sensor;
+  const O = window.Ortak, Ses = window.Ses, B = window.Bakis, D = window.Davet, Y = window.Yonetmen, Sn = window.Sensor, V = window.Veri;
   const { depo, kayit, azalt } = O;
   const $ = (s) => document.querySelector(s);
   const tuval = $('#k-tuval'), c = tuval.getContext('2d', { willReadFrequently: true });
   const W = tuval.width, H = tuval.height;
   const yaziEl = $('#k-yazi'), isEl = $('#k-is'), osdEl = $('#k-osd'), adimEl = $('#k-adim');
 
-  let gorunum = 'cizim', dongude = false, noktalar = false, donuk = null, parazit = 0;
+  let gorunum = 'cizim', dongude = false, noktalar = false, donuk = null, parazit = 0, suretGoster = false;
   const yaz = (m, s) => Y.daktilo(yaziEl, m, s);
   const uyu = Y.uyu, bekle = Y.bekle;
 
@@ -64,6 +64,7 @@
     c.fillRect(Math.round(cx + 10), Math.round(cy - 5), 5, 2);
   }
   function kareCiz(z) {
+    if (suretGoster) return;
     if (parazit > performance.now()) {
       const g = c.createImageData(W, H), px = new Uint32Array(g.data.buffer);
       for (let i = 0; i < px.length; i++) px[i] = Math.random() < 0.5 ? 0xff000000 : 0xff555555;
@@ -107,9 +108,18 @@
     (function osd() {
       if ($('#karakter').hidden) return;
       const d = B.d;
+      const konum = V ? V.konumKisa() : '';
       const satirlar = !B.acikMi() ? ['kamera: kapalı', 'yüz: çizilecek']
         : d.model !== 'hazir' ? ['kamera: açık', d.model === 'hata' ? 'yüz: okunamıyor' : 'yüz: yükleniyor…']
-          : [`kişi: ${d.yuzSayi}`, `yüz: ${d.yuzVar ? 'bulundu' : 'aranıyor'}`, `göz: ${d.yuzVar ? (d.gozKapali ? 'kapalı' : 'açık') : '-'}`, `ışık: %${Math.round(d.isik * 100)}`];
+          : [
+            `kişi: ${d.yuzSayi}`,
+            `yüz: ${d.yuzVar ? 'bulundu' : 'aranıyor'}`,
+            `göz: ${d.yuzVar ? (d.gozKapali ? 'kapalı' : 'açık') : '-'}`,
+            `kırpma: ${d.kirpma}`,
+            `ifade: ${d.gulumseme > 0.35 ? 'gülüyor' : 'sabit'}`,
+            `ışık: %${Math.round(d.isik * 100)}`,
+          ];
+      if (konum) satirlar.push(konum);
       osdEl.innerHTML = '';
       satirlar.forEach((s) => {
         const li = document.createElement('li');
@@ -370,13 +380,24 @@
 
   Y.kaydet('karakter', async () => {
     gorunum = 'cizim';
+    suretGoster = false;
     $('#k-ad').textContent = D.ad() || '—';
     isEl.textContent = '';
     yaziEl.textContent = '';
     dongu();
+    const gulumsemeKes = B.dinle('gulumsedi', () => {
+      if ($('#karakter').hidden || suretGoster) return;
+      parazit = performance.now() + 320;
+      Ses.parazit(0.3, 0.14);
+      yaziEl.textContent = 'Gülüyorsun. Kayıtta komik bir şey yok.';
+    });
     Y.gerilim(0.08);
     await adAdimi();
     await sesAdimi();
+    if (V) {
+      await yaz(V.disarisiSoz());
+      await bekle(1900);
+    }
     Y.gerilim(0.14);
     const acildi = await kameraAdimi();
     if (acildi) {
@@ -385,7 +406,16 @@
     } else {
       await cizim();
     }
-    await yaz('NPC hazır.', { hiz: 0 });
+    gulumsemeKes();
+    if (!azalt) {
+      suretGoster = true;
+      B.suretCiz(tuval);
+      Ses.ters(0.35, 0.22);
+      await uyu(190);
+      suretGoster = false;
+      parazit = performance.now() + 260;
+    }
+    await yaz('Kayıt eşleşti. Bant sarılıyor.', { hiz: 0 });
     await bekle(1500);
     await Y.gec('inis', 1300, 700);
   });

@@ -1007,6 +1007,141 @@ window.Ses = (function () {
         o.start(b);
         o.stop(b + 0.75);
       },
+      // Gerçek EAS (Acil Durum Yayın Kesintisi) çift tonlu heterodin sinyal (853 + 960 Hz).
+      acilSinyal(sure, ses, t) {
+        const b = t === undefined ? simdi() : t;
+        const sn = sure || 4.0;
+        const top = g(0);
+        const hp = c.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 320;
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 2700;
+        const doygun = c.createWaveShaper();
+        const egri = new Float32Array(257);
+        for (let i = 0; i < 257; i++) {
+          const x = (i - 128) / 128;
+          egri[i] = Math.tanh(x * 1.9);
+        }
+        doygun.curve = egri;
+        top.connect(doygun);
+        doygun.connect(hp);
+        hp.connect(lp);
+        lp.connect(delen);
+        [853, 960].forEach((f) => {
+          const o = c.createOscillator();
+          o.type = 'sine';
+          o.frequency.value = f;
+          const k = g(0.42);
+          o.connect(k);
+          k.connect(top);
+          o.start(b);
+          o.stop(b + sn + 0.05);
+        });
+        // Kısa iki darbe, sonra sürekli uyarı tonu
+        const a = ses === undefined ? 0.15 : ses;
+        top.gain.setValueAtTime(0, b);
+        top.gain.linearRampToValueAtTime(a, b + 0.01);
+        top.gain.setValueAtTime(a, b + 0.35);
+        top.gain.setValueAtTime(0.0001, b + 0.37);
+        top.gain.setValueAtTime(a, b + 0.55);
+        top.gain.setValueAtTime(0.0001, b + 0.9);
+        top.gain.setValueAtTime(a, b + 1.08);
+        top.gain.setValueAtTime(a, b + Math.max(1.1, sn - 0.05));
+        top.gain.linearRampToValueAtTime(0, b + sn);
+      },
+      // CRT degauss / manyetik darbe ve titreşim sesi.
+      degauss(ses, t) {
+        const b = t === undefined ? simdi() : t;
+        const a = ses === undefined ? 0.35 : ses;
+        const o = c.createOscillator();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(110, b);
+        o.frequency.exponentialRampToValueAtTime(38, b + 0.36);
+        const e = c.createGain();
+        e.gain.setValueAtTime(0, b);
+        e.gain.linearRampToValueAtTime(a, b + 0.008);
+        e.gain.exponentialRampToValueAtTime(0.0001, b + 0.38);
+        o.connect(e);
+        e.connect(kuru);
+        o.start(b);
+        o.stop(b + 0.4);
+        const s = c.createBufferSource();
+        s.buffer = beyaz;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1800, b);
+        bp.frequency.exponentialRampToValueAtTime(220, b + 0.32);
+        bp.Q.value = 1.4;
+        const e2 = c.createGain();
+        e2.gain.setValueAtTime(a * 0.45, b);
+        e2.gain.exponentialRampToValueAtTime(0.0001, b + 0.34);
+        s.connect(bp);
+        bp.connect(e2);
+        e2.connect(kuru);
+        s.start(b, Math.random() * 2, 0.35);
+      },
+      // Diana Deutsch (2003) Hayalet Kelimeler yanılsaması: sol ve sağ kanalda faz kaymalı anlamsız formant döngüsü.
+      hayaletKelime() {
+        const b = simdi() + 0.04;
+        const top = g(0.24);
+        top.connect(kuru);
+        const y = g(0.35);
+        top.connect(y);
+        y.connect(konv);
+        const durdur = [];
+        const kanalKur = (pan, faz) => {
+          const pn = c.createStereoPanner();
+          pn.pan.value = pan;
+          pn.connect(top);
+          const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 6.5; f1.frequency.value = 540;
+          const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 8.5; f2.frequency.value = 1240;
+          const f3 = c.createBiquadFilter(); f3.type = 'bandpass'; f3.Q.value = 11; f3.frequency.value = 2550;
+          const z = g(0);
+          [f1, f2, f3].forEach((f, i) => {
+            const k = g(i === 0 ? 1 : i === 1 ? 0.65 : 0.28);
+            f.connect(k);
+            k.connect(z);
+          });
+          z.connect(pn);
+          const o = c.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = 116;
+          const ok = g(0.26);
+          o.connect(ok);
+          [f1, f2, f3].forEach((f) => ok.connect(f));
+          const s = c.createBufferSource();
+          s.buffer = beyaz;
+          s.loop = true;
+          const sk = g(0.22);
+          s.connect(sk);
+          [f1, f2, f3].forEach((f) => sk.connect(f));
+          // İki belirsiz hece darbesi: 0.62 sn periyot
+          for (let i = 0; i < 64; i++) {
+            const t0 = b + faz + i * 0.62;
+            const ilk = i % 2 === 0;
+            f1.frequency.setValueAtTime(ilk ? 520 : 690, t0);
+            f2.frequency.setValueAtTime(ilk ? 1720 : 1180, t0);
+            z.gain.setValueAtTime(0.02, t0);
+            z.gain.linearRampToValueAtTime(0.9, t0 + 0.08);
+            z.gain.exponentialRampToValueAtTime(0.04, t0 + 0.28);
+          }
+          o.start(b);
+          s.start(b);
+          durdur.push(o, s);
+        };
+        kanalKur(-0.92, 0);
+        kanalKur(0.92, 0.31);
+        return {
+          dur() {
+            const n = simdi();
+            top.gain.cancelScheduledValues(n);
+            top.gain.setTargetAtTime(0, n, 0.08);
+            setTimeout(() => durdur.forEach((x) => { try { x.stop(); } catch (e) { /* durdu */ } }), 350);
+          },
+        };
+      },
     };
   }
 
@@ -1179,6 +1314,9 @@ window.Ses = (function () {
     ortamKis: canli((p) => motor.ortamKis(p)),
     sus: canli((sn) => motor.sus(sn || 0.05)),
     don: canli((sn) => motor.don(sn || 2)),
+    acilSinyal: canli((sure, ses) => motor.acilSinyal(sure, ses)),
+    degauss: canli((ses) => motor.degauss(ses)),
+    hayaletKelime: canli(() => motor.hayaletKelime()),
     // Çevrimdışı ölçüm için
     _Motor: Motor,
     _baglam: () => c,

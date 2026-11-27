@@ -17,7 +17,7 @@ window.Bakis = (function () {
     kamera: 'kapali',          // kapali | aciliyor | acik | reddedildi | yok
     model: 'yok',              // yok | yukleniyor | hazir | hata
     yuzVar: false, yuzSayi: 0, gozKapali: false, gozPuan: 0, kirpma: 0,
-    bakiyor: false, yaw: 0, pitch: 0, hareket: 0, isik: 0, korku: 0,
+    bakiyor: false, yaw: 0, pitch: 0, hareket: 0, isik: 0, korku: 0, gulumseme: 0,
     yuz: null,                 // aynalı, 0..1: { x, y, g, y2, nokta }
     hiz: 0,
   };
@@ -25,7 +25,7 @@ window.Bakis = (function () {
   let akim = null, video = null, lm = null, seg = null, segSoz = null, segMaske = null, segG = 0, segY = 0;
   let calisiyor = false, sonTespit = 0, sonHafiza = 0, sonIsik = 0, sonSeg = 0, tempoMs = 62, segMs = 0;
   let acikTaban = 0.12, kapanisAn = 0, kapanisEn = 0, oncekiMerkez = null, ortMs = 0, isikOnceki = null, isikZaman = 0;
-  let enKorku = 0;
+  let enKorku = 0, sonGulumseme = 0;
 
   const hafiza = [];
   let hafizaUc = 0;
@@ -285,6 +285,13 @@ window.Bakis = (function () {
       ozelKare('korku');
     }
 
+    // Gülümseme tespiti: oyuncu gerginliği atmak için gülerse yakalanır.
+    d.gulumseme = puan(kategoriler, 'mouthSmileLeft') * 0.5 + puan(kategoriler, 'mouthSmileRight') * 0.5;
+    if (d.gulumseme > 0.46 && n - sonGulumseme > 4500) {
+      sonGulumseme = n;
+      yay('gulumsedi', d.gulumseme);
+    }
+
     guncelleBakis(!d.gozKapali && Math.abs(d.yaw) < 0.62 && Math.abs(d.pitch) < 0.72);
   }
   function ozelKare(ad) {
@@ -471,6 +478,63 @@ window.Bakis = (function () {
     yay('durum', d);
   }
 
+  // Analog korku "Suret / Alternate" yüz üretici: yalnızca bellekte, verilen tuvale çizer.
+  function suretCiz(hedefTuval) {
+    const W = hedefTuval.width, H = hedefTuval.height;
+    const c = hedefTuval.getContext('2d', { willReadFrequently: true });
+    const kaynak = kareAl(W, H) || (ozel.kapaliGoz && ozel.kapaliGoz.tuval);
+    if (!kaynak) {
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = '#111';
+      c.beginPath();
+      c.ellipse(W / 2, H * 0.48, W * 0.14, H * 0.32, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#e8e8e8';
+      c.fillRect(Math.round(W * 0.43), Math.round(H * 0.36), 3, 2);
+      c.fillRect(Math.round(W * 0.55), Math.round(H * 0.36), 3, 2);
+      return;
+    }
+    const ara = document.createElement('canvas');
+    ara.width = W;
+    ara.height = H;
+    const ac = ara.getContext('2d', { willReadFrequently: true });
+    ac.drawImage(kaynak, 0, 0, kaynak.width, kaynak.height, 0, 0, W, H);
+    const kutu = d.yuz
+      ? (() => { const [x0, y0] = yer(d.yuz.x, d.yuz.y, W, H); const [x1, y1] = yer(d.yuz.x + d.yuz.g, d.yuz.y + d.yuz.y2, W, H); return [x0, y0, x1 - x0, y1 - y0]; })()
+      : (ozel.kapaliGoz && ozel.kapaliGoz.kutu
+        ? [ozel.kapaliGoz.kutu[0] * (W / 480), ozel.kapaliGoz.kutu[1] * (H / 360), ozel.kapaliGoz.kutu[2] * (W / 480), ozel.kapaliGoz.kutu[3] * (H / 360)]
+        : [W * 0.25, H * 0.15, W * 0.5, H * 0.7]);
+    const [kx, ky, kg, kh] = kutu;
+    const kesimY = Math.max(0, Math.min(H - 8, Math.round(ky + kh * 0.52)));
+    const kalanH = H - kesimY;
+    // Alt yarıyı (çene ve ağzı) doğal olmayan şekilde %28 aşağı sündür
+    if (kalanH > 4) {
+      ac.drawImage(ara, Math.max(0, kx), kesimY, Math.min(W, kg), kalanH, Math.max(0, kx), kesimY, Math.min(W, kg), Math.round(kalanH * 1.28));
+    }
+    // Göz yuvalarını oy ve ortasına soluk parıltı bırak
+    const gx0 = Math.round(kx + kg * 0.26), gx1 = Math.round(kx + kg * 0.74), gy = Math.round(ky + kh * 0.34);
+    const r = Math.max(4, Math.round(kg * 0.13));
+    ac.fillStyle = '#000';
+    [gx0, gx1].forEach((gx) => {
+      ac.beginPath();
+      ac.ellipse(gx, gy, r * 1.15, r * 0.9, 0, 0, Math.PI * 2);
+      ac.fill();
+    });
+    const veri = ac.getImageData(0, 0, W, H), p = veri.data;
+    const gri = new Float32Array(W * H);
+    for (let i = 0, j = 0; i < gri.length; i++, j += 4) {
+      const l = p[j] * 0.3 + p[j + 1] * 0.59 + p[j + 2] * 0.11;
+      gri[i] = Math.max(0, Math.min(255, (l - 95) * 2.1 + 115));
+    }
+    const cik = c.createImageData(W, H), px = new Uint32Array(cik.data.buffer);
+    O.atkinson(gri, W, H, null, px, 0xffd8d8d8, 0xff000000);
+    c.putImageData(cik, 0, 0);
+    c.fillStyle = '#fff';
+    c.fillRect(gx0 - 1, gy, 2, 2);
+    c.fillRect(gx1 - 1, gy, 2, 2);
+  }
+
   return {
     d, dinle, ac, kapat, durdur,
     hazirMi: () => d.kamera === 'acik' && d.model === 'hazir',
@@ -485,7 +549,7 @@ window.Bakis = (function () {
     tempo(ms) { tempoMs = ms; },
     ayiriciAc() { segAcik = true; return ayiriciYukle(); },
     ayiriciKapat() { segAcik = false; },
-    maske, yer, griIsle,
+    maske, yer, griIsle, suretCiz,
     karelerSil() { ozel.kapaliGoz = null; ozel.korku = null; enKorku = 0; },
     izin: { al: () => depo.al('kamera'), yaz: (v) => depo.yaz('kamera', v) },
   };

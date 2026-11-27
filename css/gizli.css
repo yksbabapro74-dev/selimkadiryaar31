@@ -34,3 +34,7 @@ body.kat-sayfa{padding-bottom:30px}
 .kg figcaption{margin:6px 0 0;font:400 13.5px/1.42 var(--ekran);color:var(--kagit)}
 .kg.acik figcaption{color:#e8e8e8}
 .kg-uyari{margin:0 0 18px;padding:7px 9px;border:1px solid #3a3a3a;font:400 12.5px/1.4 var(--ekran);color:var(--soluk)}
+@media print{
+  body>*{display:none!important}
+  body::after{content:"KAĞIDA GEÇMEZ. // 1921'DE DENEDİLER. // KAYIT: SELİMKADİRYAAR31";display:block;padding:42vh 10vw;text-align:center;font:16pt monospace;color:#000}
+}

@@ -34,6 +34,7 @@ KAYNAK = gizli_uret.KAYNAK
 LISTE = os.path.join(KAYNAK, 'davetliler.txt')
 TUZ_DOSYA = os.path.join(KAYNAK, '_davet_tuz.txt')
 KAPI_KAYIT = os.path.join(KAYNAK, '_kapi_kodu.txt')
+SON_PARCA = os.path.join(KAYNAK, '_son_parca.txt')
 CIKTI = os.path.join(KOK, 'js', 'davet-veri.js')
 RAPOR = os.path.join(KOK, 'DAVET.md')
 ALAN = 'https://selimkadiryaar31.online/'
@@ -160,14 +161,26 @@ def main():
     kayitlar = {}
     satirlar = []
     n = len(kisiler)
-    # Her davetliye bir parça; parçalar sırayla yazılınca ortak kapı açılır.
-    parcalar = [kod_uret(gizli, 'parca:' + str(n) + ':' + str(i), 3) for i in range(n)]
+    # 2+ davetlide (N+1). hayalet parça kimseye verilmez, /defter'de 8. satırda gizlenir.
+    toplam_parca = n + 1 if n >= 2 else n
+    parcalar = [kod_uret(gizli, 'parca:' + str(n) + ':' + str(i), 3) for i in range(toplam_parca)]
     kapi = ''.join(parcalar)
     for i, k in enumerate(kisiler):
         kod = kod_uret(gizli, 'kisi:' + k['ad'], 9)
-        kayit = {'ad': k['ad'], 'anilar': k['anilar'], 'parca': {'yazi': parcalar[i], 'sira': i + 1, 'toplam': n}, 'liste': adlar}
+        kayit = {
+            'ad': k['ad'],
+            'anilar': k['anilar'],
+            'parca': {'yazi': parcalar[i], 'sira': i + 1, 'toplam': toplam_parca, 'eksikSon': n >= 2},
+            'liste': adlar,
+        }
         kayitlar[kimlik(kod)] = sifrele(json.dumps(kayit, ensure_ascii=False), kod)
         satirlar.append((k['ad'], kod, parcalar[i]))
+
+    if n >= 2:
+        with open(SON_PARCA, 'w', encoding='utf-8') as f:
+            f.write(f'{parcalar[n]}|{toplam_parca}\n')
+    elif os.path.exists(SON_PARCA):
+        os.remove(SON_PARCA)
 
     veri = json.dumps({'tuz': TUZ, 'd': kayitlar}, separators=(',', ':'))
     with open(CIKTI, 'w', encoding='utf-8') as f:
@@ -189,10 +202,12 @@ def main():
             f.write('| Ad | Bağlantı | Parça |\n|---|---|---|\n')
             for ad, kod, parca in satirlar:
                 f.write(f'| {ad} | {ALAN}#{kod} | {parca} |\n')
+            if n >= 2:
+                f.write(f'| selimkadiryaar31 (`/defter` 8. satır) | — | {parcalar[n]} |\n')
             f.write(f'\nOrtak kapı: `{ALAN}{kapi}`\n\nParçalar yukarıdaki sırayla yazılınca açılır. Parçalar finalde görünür, adresi kimseye verme: gruptakiler kendi bulsun.\n')
             if n == 1:
                 f.write('\nDikkat: tek davetli var, kapıyı tek başına açar.\n')
-    print(f'{n} davetli. Bağlantılar: {RAPOR}')
+    print(f'{n} davetli ({toplam_parca} parça). Bağlantılar: {RAPOR}')
 
 
 if __name__ == '__main__':

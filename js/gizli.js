@@ -13,7 +13,7 @@
   const $ = (s) => document.querySelector(s);
   const kat = $('#kat'), kapi = $('#kat-kapi'), yukari = $('#kat-yukari'), sesDugme = $('#ses-dugme');
   const dosya = location.protocol === 'file:';
-  const kokAdres = 'kat31.html';
+  const kokAdres = (!depo.al('kat31_girdi') && (depo.al('rapor') || depo.al('perde'))) ? './' : 'kat31.html';
   const bag = (k) => (dosya ? `404.html?k=${encodeURIComponent(k)}` : encodeURIComponent(k));
 
   function hamYol() {
@@ -85,7 +85,7 @@
   }
 
   const G = {
-    O, Ses, S, kod, kat, depo, bag,
+    O, Ses, S, Veri: window.Veri, kod, kat, depo, bag,
     kok: kokAdres,
     azalt: O.azalt,
     kayit: O.kayit,

@@ -8,6 +8,7 @@
   const kok = $('#oda'), izgara = $('#o-izgara'), buyuk = $('#o-b'), bc = buyuk.getContext('2d');
   const BW = buyuk.width, BH = buyuk.height;
   const etiket = $('#o-etiket'), notEl = $('#o-not'), barEl = $('#o-bar'), saatEl = $('#o-saat');
+  const butunlukEl = $('#o-butunluk'), temizleBtn = $('#o-temizle');
   const giris = $('#o-giris'), girisYazi = $('#o-giris-yazi'), girisIs = $('#o-giris-is');
   const iki = (n) => String(n).padStart(2, '0');
 
@@ -78,14 +79,16 @@
 
   // ---------- oyun durumu ----------
   const SAAT_BAS = 3 * 60 + 41;
-  const SN_DK = 3.5;            // bir oyun dakikası
-  const SONUNA = 27 * SN_DK;    // 04.08: bütün kameralar gider
+  const SN_DK = 3.1;            // bir oyun dakikası
+  const SONUNA = 31 * SN_DK;    // 04.12: bütün kameralar gider
   const ASAMA_SN = 4;           // bakmazsan bir aşama
   const BAKIS_SN = 5;           // bir bakış gücü
+  const ANOMALI_ADAY = [1, 2, 5, 7, 10, 13];
   const hucre = [];
   let secili = 0, adim = 0, birikim = 0, bakisGuc = 1, dinleniyor = 0, oyunda = false, baslangic = 0;
-  let parazit = new Map(), durumHarita = new Map(), kapali = new Set(), gozle = 0, tamBakis = 0, hareketHucre = -1, hareketBitis = 0;
-  let kirpmaSayi = 0, gosterilenDk = -1;
+  let parazit = new Map(), durumHarita = new Map(), kapali = new Set(), tamBakis = 0, hareketHucre = -1, hareketBitis = 0;
+  let kirpmaSayi = 0, gosterilenDk = -1, butunluk = 100, anomali = null, sonrakiAnomali = 0, ilkAnomali = true;
+  let dinlemeBitis = 0, dinlemeBas = 0, dinlenenAdim = new Set(), sonFare = null;
   const izin = { hareketIlk: 2 };
 
   const konum = () => {
@@ -99,8 +102,62 @@
     if (durumHarita.get(i)) return durumHarita.get(i);
     return 'bos';
   }
+  function butunlukYaz() {
+    if (!butunlukEl) return;
+    butunlukEl.textContent = `BANT: %${Math.max(0, Math.round(butunluk))}`;
+    butunlukEl.classList.toggle('kritik', butunluk < 40);
+  }
+  function temizleDugmeGuncelle() {
+    if (!temizleBtn) return;
+    temizleBtn.disabled = !(oyunda && anomali && secili === anomali.kameraIdx);
+  }
 
   // ---------- çizim ----------
+  function anomaliCiz(c, W, H, a, n) {
+    if (W >= 200) O.vhsCiz(c, W, H, 1.3);
+    if (a.tip === 'yazi') {
+      c.fillStyle = 'rgba(0,0,0,.68)';
+      c.fillRect(0, Math.round(H * 0.36), W, Math.round(H * 0.28));
+      if (W >= 200) {
+        const ad = (D.ad() || 'DÜĞÜM_31').toUpperCase();
+        const yer = (window.Veri && window.Veri.d.sehir) ? window.Veri.d.sehir.toUpperCase() : 'YEREL';
+        c.font = `${Math.round(H * 0.08)}px VT323, monospace`;
+        c.fillStyle = Math.sin(n / 90) > 0 ? '#f0201a' : '#e8e8e8';
+        c.textAlign = 'center';
+        c.fillText(`KAYIT HATASI // ${ad} // ${yer}`, W / 2, H * 0.48);
+        c.fillStyle = '#e8e8e8';
+        c.fillText('ARKANA BAKMA', W / 2, H * 0.58);
+        c.textAlign = 'left';
+      }
+    } else if (a.tip === 'suret') {
+      const sx = W * 0.78, sy = H * 0.14;
+      c.save();
+      c.translate(sx, sy);
+      c.rotate(-0.16);
+      c.fillStyle = '#040404';
+      c.fillRect(-W * 0.05, 0, W * 0.1, H * 0.78);
+      c.beginPath();
+      c.ellipse(0, -H * 0.03, W * 0.04, H * 0.09, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#efefef';
+      c.fillRect(-Math.round(W * 0.015), -Math.round(H * 0.04), 2, 2);
+      c.fillRect(Math.round(W * 0.008), -Math.round(H * 0.04), 2, 2);
+      c.restore();
+    } else {
+      c.globalCompositeOperation = 'difference';
+      c.fillStyle = '#cfcfcf';
+      c.fillRect(0, Math.round(H * 0.3), W, Math.round(H * 0.4));
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#000';
+      c.beginPath();
+      c.ellipse(W / 2, H / 2, W * 0.16, H * 0.11, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#f0201a';
+      c.beginPath();
+      c.arc(W / 2, H / 2, Math.max(2, W * 0.035), 0, Math.PI * 2);
+      c.fill();
+    }
+  }
   function feedCiz(c, W, H, i, sec) {
     const s = sec || {};
     const n = performance.now();
@@ -125,6 +182,7 @@
       c.fillStyle = '#0a0a0a';
       c.fillRect(0, 0, W, H);
     }
+    if (anomali && anomali.kameraIdx === i) anomaliCiz(c, W, H, anomali, n);
     if (!azalt) {
       c.globalAlpha = s.kumGuc || 0.6;
       c.drawImage(kum, Math.random() * 128, Math.random() * 128, 128, 128, 0, 0, W, H);
@@ -175,7 +233,42 @@
   function etiketYaz() {
     const k = KAMERA[secili];
     etiket.textContent = `${ISIM(secili)} · ${k.ad}`;
-    hucre.forEach((h, i) => h.b.classList.toggle('secili', i === secili));
+    hucre.forEach((h, i) => {
+      h.b.classList.toggle('secili', i === secili);
+      h.b.classList.toggle('anomali', !!(anomali && anomali.kameraIdx === i));
+    });
+    temizleDugmeGuncelle();
+  }
+  function temizle() {
+    if (!oyunda || !anomali || secili !== anomali.kameraIdx) return;
+    const i = anomali.kameraIdx;
+    anomali = null;
+    sonrakiAnomali = performance.now() + 13000 + Math.random() * 4000;
+    butunluk = Math.min(100, butunluk + 6);
+    butunlukYaz();
+    parazit.set(i, performance.now() + (azalt ? 100 : 350));
+    Ses.degauss(0.4);
+    notYaz('Frekans temizlendi.');
+    setTimeout(() => { if (oyunda && performance.now() > dinlemeBitis) notYaz(''); }, 2200);
+    etiketYaz();
+  }
+  if (temizleBtn) temizleBtn.addEventListener('click', temizle);
+  addEventListener('keydown', (e) => {
+    if (oyunda && !kok.hidden && (e.code === 'Space' || e.code === 'KeyE')) {
+      if (anomali && secili === anomali.kameraIdx) {
+        e.preventDefault();
+        temizle();
+      }
+    }
+  });
+  function dinlemeBoz(sebep) {
+    if (!oyunda || performance.now() >= dinlemeBitis) return;
+    dinlemeBitis = 0;
+    kok.classList.remove('dinleme');
+    Ses.cinlama(0);
+    notYaz(sebep || 'Seni duydu.');
+    setTimeout(() => { if (oyunda) notYaz(''); }, 2200);
+    yuru();
   }
   function sec(i) {
     if (!oyunda || kapali.has(i) || i === secili) return;
@@ -183,6 +276,9 @@
     etiketYaz();
     Ses.tik(0.3);
     parazit.set(i, performance.now() + (azalt ? 0 : 140));
+    if (performance.now() < dinlemeBitis && performance.now() - dinlemeBas > 700) {
+      dinlemeBoz('Seni duydu.');
+    }
   }
 
   let sonBuyuk = 0, sonKucuk = 0, kucukSira = 0;
@@ -255,7 +351,19 @@
       yanyana(sonraki);
       Ses.parazit(0.12, 0.04);
     }
-    if (adim >= YOL.length * 2) bitis('geldi');
+    if (adim >= YOL.length * 2) {
+      bitis('geldi');
+      return;
+    }
+    if ((adim === 6 || adim === 12) && !dinlenenAdim.has(adim)) {
+      dinlenenAdim.add(adim);
+      dinlemeBas = performance.now();
+      dinlemeBitis = dinlemeBas + 3100;
+      sonFare = null;
+      kok.classList.add('dinleme');
+      notYaz('UYARI: DİNLEME YAPIYOR — 3 SANİYE DOKUNMA');
+      Ses.cinlama(0.6);
+    }
   }
   function geri() {
     if (adim <= 0) return;
@@ -301,6 +409,52 @@
       birikim += dt;
     }
     barEl.style.width = `${(bakisGuc * 100).toFixed(1)}%`;
+
+    if (dinlemeBitis) {
+      if (n >= dinlemeBitis) {
+        dinlemeBitis = 0;
+        kok.classList.remove('dinleme');
+        Ses.cinlama(0);
+        notYaz('');
+      } else if (n - dinlemeBas > 700 && window.Arkanda && window.Arkanda.Mik && window.Arkanda.Mik.seviye() > 0.18) {
+        dinlemeBoz('Nefesini duydu.');
+        return;
+      }
+    }
+
+    // Bant anomalileri: yan kameralarda parazit patlak verir, temizlenmezse bütünlük düşer.
+    if (!anomali && n >= sonrakiAnomali) {
+      const aday = ANOMALI_ADAY.filter((i) => !kapali.has(i) && i !== konum());
+      if (aday.length) {
+        const kameraIdx = aday[Math.floor(Math.random() * aday.length)];
+        const TIP = ['yazi', 'suret', 'goz'];
+        anomali = { kameraIdx, tip: TIP[Math.floor(Math.random() * TIP.length)], baslangic: n };
+        Ses.parazit(0.12, 0.05);
+        etiketYaz();
+        if (ilkAnomali && n > dinlemeBitis) {
+          ilkAnomali = false;
+          notYaz('Bant sızıntısı: bozuk kamerayı bulup temizle.');
+          setTimeout(() => { if (oyunda && n > dinlemeBitis) notYaz(''); }, 3200);
+        }
+      }
+    } else if (anomali && n - anomali.baslangic >= 14000) {
+      anomali = null;
+      sonrakiAnomali = n + 13000 + Math.random() * 4000;
+      butunluk = Math.max(0, butunluk - 25);
+      butunlukYaz();
+      KAMERA.forEach((_, i) => { if (i !== CAM16) parazit.set(i, n + (azalt ? 100 : 400)); });
+      Ses.parazit(0.45, 0.14);
+      Sn.titret(70);
+      etiketYaz();
+      notYaz('Bant sızıntısı büyüdü. Yaklaşıyor.');
+      setTimeout(() => { if (oyunda && performance.now() > dinlemeBitis) notYaz(''); }, 2600);
+      yuru();
+      if (butunluk <= 0) {
+        bitis('coktu');
+        return;
+      }
+    }
+
     if (birikim >= ASAMA_SN) yuru();
   }
 
@@ -309,12 +463,17 @@
     if (bitti) return;
     bitti = true;
     oyunda = false;
+    dinlemeBitis = 0;
+    anomali = null;
+    kok.classList.remove('dinleme');
+    temizleDugmeGuncelle();
+    Ses.cinlama(0);
     clearInterval(tikZ);
     Y.gerilim(0.94);
     // Uzaktaysa son sahne de uzaktan başlar: iyi oynayanın payı.
     const uzaklik = Math.max(0, Math.min(1, (YOL.length * 2 - adim) / (YOL.length * 2)));
     depo.yaz('oda-uzak', uzaklik.toFixed(2));
-    notYaz(neden === 'saat' ? 'Bütün kameralar gidiyor.' : 'CAM 16.');
+    notYaz(neden === 'saat' ? 'Bütün kameralar gidiyor.' : neden === 'coktu' ? 'Bant çöktü. CAM 16.' : 'CAM 16.');
     Ses.ortamKis(0.25);
     if (saatSes) saatSes();
     saatSes = null;
@@ -343,11 +502,13 @@
       giris.hidden = false;
       girisIs.textContent = '';
       const kamera = B.hazirMi();
-      const satirlar = ['Bu bir oyun. Geliştiricisi konuşmaz, kuralları burada yazıyor.',
-        '04.12\'ye kadar çık.',
-        'Bir şey dışarıdan geliyor. Baktığın kamerada yürümez, bakmadığında yürür.',
-        kamera ? 'Gözünü kırptığında da yürür. Yüzün görünmezse de.' : 'Bir bakışın gücü sınırlı. Sonuna kadar tutarsan bir adım geri gider.',
-        'En son kamera sensin.'];
+      const satirlar = [
+        'GÖZETLEME İSTASYONU // VARDİYA 03:41 – 04:12',
+        'Dışarıdan içeri yürüyen bir şey var. Yalnızca izlediğin kamerada durur.',
+        kamera ? 'Gözünü kırptığında veya yüzünü çektiğinde ilerler.' : 'Odak gücü dolduğunda bir oda geri çekilir.',
+        'Yan kameralarda bant paraziti başlarsa bulup temizle; yoksa tüm kameralar çöker.',
+        '16. kamera bu oda.',
+      ];
       girisYazi.textContent = '';
       satirlar.forEach((s) => Y.satir(girisYazi, s));
       const b = document.createElement('button');
@@ -392,11 +553,18 @@
     bakisGuc = 1;
     dinleniyor = 0;
     secili = 0;
+    butunluk = 100;
+    anomali = null;
+    ilkAnomali = true;
+    dinlemeBitis = 0;
+    dinlenenAdim = new Set();
+    kok.classList.remove('dinleme');
     kapali = new Set();
     durumHarita = new Map();
     parazit = new Map();
     izin.hareketIlk = 2;
     gosterilenDk = -1;
+    butunlukYaz();
     etiketYaz();
     saatYaz(0);
     notYaz('');
@@ -411,12 +579,19 @@
     oyunda = true;
     baslangic = performance.now();
     sonTik = baslangic;
+    sonrakiAnomali = baslangic + 13000;
     tikZ = setInterval(tik, 200);
     Ses.adimlar(-3.5, 5, 0.34, 3);
     Ses.separd(0);
     Ses.kume(0.06);
     // Odadaki saat. Asıl saat değil, ama aynı yere gidiyor.
     saatSes = Ses.kayit('saat', { x: -1.5, z: -0.5, ses: 0.16, dongu: true, yanki: 0.12 });
+    const fareDinle = (e) => {
+      if (!oyunda || performance.now() >= dinlemeBitis || performance.now() - dinlemeBas <= 700) return;
+      if (sonFare && Math.hypot(e.clientX - sonFare[0], e.clientY - sonFare[1]) > 90) dinlemeBoz('Seni duydu.');
+      sonFare = [e.clientX, e.clientY];
+    };
+    addEventListener('pointermove', fareDinle, { passive: true });
     // Kamera açıksa: göz kırpmak bakmamaktır, yüz yoksa yürür.
     const k1 = B.dinle('kirpti', () => {
       if (!oyunda) return;
@@ -433,12 +608,24 @@
       notYaz('Işığı açman bir şey değiştirmez.');
       setTimeout(() => notYaz(''), 3100);
     });
+    const k4 = B.dinle('gulumsedi', () => {
+      if (!oyunda) return;
+      notYaz('Kameraya gülme.');
+      setTimeout(() => notYaz(''), 2600);
+    });
+    O.dinle('sarj', (s) => {
+      if (!oyunda) return;
+      notYaz(s.takili ? 'Fişi taktın. Sabah olmayacak.' : 'Fişi çektin.');
+      setTimeout(() => notYaz(''), 2600);
+    });
     const yuzKontrol = setInterval(() => {
       if (!oyunda) {
         clearInterval(yuzKontrol);
+        removeEventListener('pointermove', fareDinle);
         k1();
         k2();
         k3();
+        k4();
         return;
       }
       if (B.hazirMi() && !B.d.yuzVar) birikim += 0.3;

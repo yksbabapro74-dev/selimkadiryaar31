@@ -1,7 +1,7 @@
-// Final: oyun çıktı. Jenerik, fotoğraflar, bir kapı daha.
+// Final: kayıt tamamlandı. Jenerik, steganografili fotoğraflar, son kapı.
 (function () {
   'use strict';
-  const O = window.Ortak, Ses = window.Ses, B = window.Bakis, D = window.Davet, Y = window.Yonetmen, S = window.Sifre;
+  const O = window.Ortak, Ses = window.Ses, B = window.Bakis, D = window.Davet, Y = window.Yonetmen, S = window.Sifre, V = window.Veri;
   const { depo, azalt } = O;
   const $ = (s) => document.querySelector(s);
   const adi = () => D.ad() || O.misafir();
@@ -85,10 +85,29 @@
     return o.puan;
   }
 
+  async function jpegYorumGom(blob, metin) {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return blob;
+    const yorum = new TextEncoder().encode(metin);
+    const len = yorum.length + 2;
+    const cik = new Uint8Array(buf.length + 4 + yorum.length);
+    cik.set(buf.subarray(0, 2), 0);
+    cik[2] = 0xff;
+    cik[3] = 0xfe;
+    cik[4] = (len >>> 8) & 0xff;
+    cik[5] = len & 0xff;
+    cik.set(yorum, 6);
+    cik.set(buf.subarray(2), 6 + yorum.length);
+    return new Blob([cik], { type: 'image/jpeg' });
+  }
+
   function indir(tuval, ad) {
-    tuval.toBlob((b) => {
+    tuval.toBlob(async (b) => {
+      if (!b) return;
+      const yorum = `KAYIT: 14.03.1921 04:12:31 // DUGUM: CAM-16 // KULLANICI: ${adi()} // BU FOTOGRAFI GRUBA ATACAGINI BILIYORDUK // ALT KATMAN: /arka-sira // CIFT PENCERE: /kesit`;
+      const sonBlob = await jpegYorumGom(b, yorum);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
+      a.href = URL.createObjectURL(sonBlob);
       a.download = ad;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -172,6 +191,15 @@
       await Y.daktilo(notP, 'Kamera kapandı.');
       await bekle(600);
     }
+    const kopru = [
+      'çarpışma kutusu: -1 piksel daraltıldı',
+      'uçurum kenarı toleransı: +100 milisaniye verildi',
+      'not: oyun bitmesin diye.',
+    ];
+    for (const s of kopru) {
+      await Y.daktilo(notP, s);
+      await bekle(azalt ? 250 : 950);
+    }
     await Y.daktilo(notP, 'selimkadiryaar31 yazıyor…', { ses: false });
     await bekle(azalt ? 300 : 2200);
     notP.textContent = 'tamam';
@@ -180,6 +208,9 @@
     await jenerik();
 
     $('#f-sonra').hidden = false;
+    const baslik = $('.f-baslik'), arsivBtn = $('#f-arsiv');
+    if (baslik) baslik.textContent = 'Kayıt tamamlandı.';
+    if (arsivBtn) arsivBtn.textContent = 'ham arşive in (kat -31)';
     scrollTo(0, 0);
     const t1 = $('#f-t1'), t2 = $('#f-t2');
     const f1 = await foto1(t1);
@@ -219,7 +250,9 @@
     const rapor = [
       ['Oynama süresi', sure ? `${Math.max(1, Math.round(sure / 60000))} dk` : '-'],
       ['Gece sonu', son.kipirdadi ? 'yakalandın' : son.kacti ? 'kaçtın' : 'gitti'],
+      ['Fazladan verilen süre', '100 ms'],
     ];
+    if (V) rapor.push(['Düğüm', V.konumKisa()]);
     if (kameraAcikti) rapor.push(['Göz kırpma', String(B.d.kirpma)]);
     if (depo.al('arkana')) rapor.push(['Arkana baktın', 'gitmemişti']);
     rapor.forEach(([a, b]) => {
@@ -237,7 +270,9 @@
     const kapiYazi = $('#f-kapi-yazi');
     const parca = D.parca();
     if (parca) {
-      kapiYazi.textContent = `Bu kapı tek kişiyle açılmaz. Sendeki parça: ${parca.yazi} (${parca.sira}/${parca.toplam}). Kalanı başkalarında. Gruba sor.`;
+      kapiYazi.textContent = parca.eksikSon
+        ? `Bu kapı tek kişiyle açılmaz. Sendeki parça: ${parca.yazi} (${parca.sira}/${parca.toplam}). Son parça davet edilen kimseye verilmedi; arşivdeki mürit defterinde (/defter) sekizinci satırda.`
+        : `Bu kapı tek kişiyle açılmaz. Sendeki parça: ${parca.yazi} (${parca.sira}/${parca.toplam}). Kalanı başkalarında. Gruba sor.`;
     } else {
       kapiYazi.textContent = 'Bu kapı tek kişiyle açılmaz. Parçalar davet edilenlerde.';
     }

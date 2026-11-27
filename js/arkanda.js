@@ -76,10 +76,18 @@ window.Arkanda = (function () {
     const tepe = s < 3 ? H * (0.3 - s * 0.05) : H * (0.16 - (s - 3) * 0.12);
     return { x, tepe, boy };
   }
-  function figurCiz(p, n) {
+  function figurCiz(p, n, s) {
     fc.clearRect(0, 0, W, H);
     const g = (p.boy * F_G) / F_Y;
-    fc.drawImage(fT, p.x - g / 2, p.tepe, g, p.boy);
+    if (s >= 4) {
+      fc.save();
+      fc.translate(p.x, p.tepe + p.boy * 0.45);
+      fc.rotate(0.18);
+      fc.drawImage(fT, -g / 2, -p.boy * 0.45, g, p.boy * 1.06);
+      fc.restore();
+    } else {
+      fc.drawImage(fT, p.x - g / 2, p.tepe, g, p.boy);
+    }
     return { x: p.x, tepe: p.tepe, boy: p.boy, g };
   }
   function parilti(cx, p, n) {
@@ -154,11 +162,18 @@ window.Arkanda = (function () {
         ilerle();
         sayac.textContent = `kırpma: ${kirp}/${sinir}`;
       });
+      const k2 = B.dinle('gulumsedi', () => {
+        if (bitti || performance.now() - baslangic < 1500) return;
+        yazi.textContent = 'Gülme.';
+        ilerle();
+      });
+      let sonMik = 0;
       const gizli = () => { if (document.hidden) bitir('kacti'); };
       document.addEventListener('visibilitychange', gizli);
       (function k(z) {
         if (bitti) {
           k1();
+          k2();
           document.removeEventListener('visibilitychange', gizli);
           coz();
           return;
@@ -176,6 +191,11 @@ window.Arkanda = (function () {
           Ses.nefesKes();
           Sn.kalpAt(0);
         }
+        if (g > 2000 && Mik.akim && n - sonMik > 1800 && Mik.seviye() > 0.18) {
+          sonMik = n;
+          yazi.textContent = 'Ses çıkarma dedik.';
+          ilerle();
+        }
         // Yüzünü çektin ya da başını çevirdin: bakmıyorsun.
         if (g > 2000 && (!B.d.bakiyor && !B.d.gozKapali) && n - sonUzak > 1700) {
           sonUzak = n;
@@ -185,7 +205,7 @@ window.Arkanda = (function () {
         son = z;
         if (!B.ciz(c, W, H)) return;
         B.griIsle(c, W, H, { gurultu: azalt ? 3 : 11 });
-        const p = figurCiz(yer, n);
+        const p = figurCiz(yer, n, s);
         const ana = c.getImageData(0, 0, W, H), figur = fc.getImageData(0, 0, W, H);
         const a = ana.data, f = figur.data;
         const m = B.maske(W, H), kaba = yuzKutu();
@@ -204,6 +224,7 @@ window.Arkanda = (function () {
         }
         c.putImageData(ana, 0, 0);
         parilti(c, p, n);
+        if (s >= 4) O.vhsCiz(c, W, H, 1.1);
       })(0);
       setTimeout(() => {
         if (bitti) return;
@@ -445,8 +466,56 @@ window.Arkanda = (function () {
     return !!gorulen;
   }
 
-  // ---------- mikrofon: kendi nefesin ----------
-  let mikKapat = null;
+  // ---------- acil durum yayın kesintisi (EAS) & masaüstü siyah ayna ----------
+  async function acilYayin() {
+    const el = $('#acil-yayin'), govde = $('#ay-govde'), alt = $('#ay-alt');
+    if (!el) return;
+    const yer = (window.Veri && window.Veri.konumKisa()) || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'YEREL'; } })();
+    const satirlar = [
+      `BÖLGE: ${yer.toUpperCase()}`,
+      'KONUT İÇİ GÖZETLEME UYARISI (KOD 31):',
+      'BULUNDUĞUNUZ ODADA İKİNCİ BİR VARLIK TESPİT EDİLDİ.',
+      'YÜZ VE GÖVDE ORANLARI İNSAN ÖLÇÜLERİYLE UYUŞMUYOR.',
+      'EKRANDAN GÖZÜNÜZÜ AYIRMAYIN. ARKAYA DÖNMEYİN.',
+    ];
+    govde.textContent = satirlar.join('\n');
+    alt.textContent = 'OTOMATİK KAYIT SÜRÜYOR · 04:12';
+    el.hidden = false;
+    Ses.acilSinyal(azalt ? 0.6 : 4.2, 0.14);
+    await uyu(azalt ? 700 : 4600);
+    el.hidden = true;
+    Ses.parazit(0.25, 0.12);
+  }
+
+  async function siyahAyna() {
+    if (Sn.dokunmatik || azalt) return false;
+    const sa = $('#siyah-ayna'), siluet = $('#sa-siluet'), sy = $('#sa-yazi');
+    if (!sa) return false;
+    const kamR = $('#kamera-rozet'), sesD = $('#ses-dugme');
+    const kamGiz = kamR ? kamR.hidden : true, sesGiz = sesD ? sesD.hidden : true;
+    if (kamR) kamR.hidden = true;
+    if (sesD) sesD.hidden = true;
+    siluet.classList.remove('gorunur');
+    sy.textContent = 'Ekranı kapattım. Şimdi camdaki kendi yansımana bak. Omzunun arkasındaki karanlığa odaklan.';
+    sa.hidden = false;
+    Ses.kayit('kumas1', { x: -0.25, z: 0.35, ses: 0.38 });
+    await uyu(2200);
+    siluet.classList.add('gorunur');
+    await uyu(3200);
+    Ses.vurus(0.6);
+    siluet.classList.remove('gorunur');
+    sy.style.color = '#888';
+    sy.textContent = 'Oradaydı.';
+    await uyu(1200);
+    sa.hidden = true;
+    sy.style.color = '';
+    if (kamR) kamR.hidden = kamGiz;
+    if (sesD) sesD.hidden = sesGiz;
+    return true;
+  }
+
+  // ---------- mikrofon: kendi nefesin + ses düzeyi ----------
+  let mikKapat = null, mikAnaliz = null, mikVeri = null;
   const Mik = {
     akim: null,
     async ac() {
@@ -458,11 +527,35 @@ window.Arkanda = (function () {
       }
     },
     bagla() {
-      if (Mik.akim && Ses.acikMi()) mikKapat = Ses.arkadanVer(Mik.akim, 7, 1.5);
+      if (Mik.akim && Ses.acikMi()) {
+        mikKapat = Ses.arkadanVer(Mik.akim, 7, 1.5);
+        try {
+          const ac = Ses._baglam && Ses._baglam();
+          if (ac) {
+            const src = ac.createMediaStreamSource(Mik.akim);
+            mikAnaliz = ac.createAnalyser();
+            mikAnaliz.fftSize = 256;
+            src.connect(mikAnaliz);
+            mikVeri = new Uint8Array(mikAnaliz.fftSize);
+          }
+        } catch (e) { mikAnaliz = null; }
+      }
+    },
+    seviye() {
+      if (!mikAnaliz || !mikVeri) return 0;
+      mikAnaliz.getByteTimeDomainData(mikVeri);
+      let top = 0;
+      for (let i = 0; i < mikVeri.length; i++) {
+        const v = (mikVeri[i] - 128) / 128;
+        top += v * v;
+      }
+      return Math.sqrt(top / mikVeri.length);
     },
     kapat() {
       if (mikKapat) mikKapat();
       mikKapat = null;
+      mikAnaliz = null;
+      mikVeri = null;
       if (Mik.akim) Mik.akim.getTracks().forEach((x) => x.stop());
       Mik.akim = null;
       const r = document.getElementById('mik-rozet');
@@ -482,15 +575,16 @@ window.Arkanda = (function () {
   // ---------- sahne ----------
   async function basla(ayar) {
     const a = ayar || { uzaklik: 0.2 };
+    O.gerilim.sus = true;
+    Ses.kalp(0);
+    Ses.sus(0.4);
+    await acilYayin();
     Y.goster('arkanda');
     kok.hidden = false;
     yazi.textContent = '';
     sayac.textContent = '';
     isEl.textContent = '';
     saat.textContent = depo.al('odasaat') || '04:08';
-    O.gerilim.sus = true;
-    Ses.kalp(0);
-    Ses.sus(1.2);
     Ses.cinlama(0.9);
     if (B.acikMi() && B.ciz(c, W, H)) B.griIsle(c, W, H);
     await bekle(1200);
@@ -527,7 +621,7 @@ window.Arkanda = (function () {
     }
     yazi.textContent = '';
     depo.yaz('sonuc', JSON.stringify({ kipirdadi, kirpma: r.kirp || 0, kacti: r.sonuc === 'kacti' }));
-    const gordu = await arkanaDon();
+    const gordu = Sn.dokunmatik ? await arkanaDon() : await siyahAyna();
     if (gordu) depo.yaz('arkana', '1');
     O.gerilim.sus = false;
     Ses.don(4);

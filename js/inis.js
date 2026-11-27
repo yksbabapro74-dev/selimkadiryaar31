@@ -52,6 +52,7 @@
   const NOTLAR = [
     ['v30.4', '2026', 'Yoklama sistemi kaldırıldı. Zaten cevap veren yoktu.'],
     ['v30.0', '2013', 'Gizli servis açıldı. Kimse gelmedi. İyi.'],
+    ['v26.2', '2005', 'Anlık ileti titreşim hatası kapatıldı. Karşı taraf hâlâ titriyor.'],
     ['v24.1', '2004', 'Forum eklendi. Yanlış karar. Geri alınıyor.'],
     ['v13.0', '1996', 'Ziyaretçi sayacı eklendi. Sayaç sayıyor. Ziyaretçi yok.'],
     ['v7.0', '1969', 'İki makine konuştu. «LO» dediler, sonra çöktüler. Böyle kalsın.'],
@@ -94,7 +95,7 @@
     await bekle(azalt ? 800 : 4200);
     const h = $k('#ch');
     h.hidden = false;
-    h.textContent = 'HATA: yeni NPC eski sürümlerle uyumsuz. Geriye doğru yamalanıyor. Kapatma.';
+    h.textContent = 'UYARI: Bantta eşleşmeyen biyometrik iz. Önceki kayıt katmanlarına sarılıyor. Sekmeyi kapatma.';
     Ses.parazit(0.3, 0.09);
     // Bundan sonra hep iner, hiç varmaz.
     Ses.separd(0.05);
@@ -110,9 +111,19 @@
   // ---------- 2013: gizli servis ----------
   async function servis() {
     const onion = O.onion();
+    const V = window.Veri;
     const dosyalar = [
       ['../', '', '-', null],
       ['.htpasswd', '2013-03-14 04:12', '31', () => 'selim:$2y$31$kapatma.kapatma.kapatma.\nmisafir:(boş)\nBurası da açık kalmış. Kim bıraktı.'],
+      ['ag_dugumu.log', `bugün ${simdi()}`, '2.1K', () => {
+        const vd = (V && V.d) || {};
+        return [
+          `[röle]   yerel düğüm: ${(V && V.konumKisa()) || 'bilinmiyor'}`,
+          vd.sicaklik !== null && vd.sicaklik !== undefined ? `[hava]   dış sıcaklık: ${vd.sicaklik}°C · rüzgar: ${vd.ruzgar || 0} km/s` : '[hava]   sensör yanıtı yok',
+          vd.gpu ? `[donanım] ${vd.gpu} · ${vd.hz || 60} Hz` : '[donanım] yerel ekran',
+          '[durum]  devre kapalı değil. dinleniyor.',
+        ].join('\n');
+      }],
       ['yedek_1190.tar.gz', 'MÖ 1190', '3.1M', () => 'Dosya bozuk. Şehir de.'],
       ['kamera_16/', 'bugün', '-', () => 'Birazdan.'],
       ['sen.jpg', `bugün ${simdi()}`, '12K', 'sen'],
@@ -161,9 +172,96 @@
     }
     kat.querySelectorAll('tbody button').forEach((b) => b.addEventListener('click', () => ac(+b.dataset.i)));
     // Kimse tıklamazsa dosya kendi açılır.
-    const z = setTimeout(() => { if (!acildi && kok.dataset.cag === 'servis') ac(4); }, azalt ? 1500 : 13000);
+    const z = setTimeout(() => { if (!acildi && kok.dataset.cag === 'servis') ac(5); }, azalt ? 1500 : 13000);
     await basinca($k('#ci'));
     clearTimeout(z);
+  }
+
+  // ---------- 2005: Anlık İleti (MSN Titreşim) ----------
+  async function msn() {
+    const $k = kur(`<div class="c-msn" id="mp">
+      <div class="msn-pencere">
+        <div class="msn-baslik"><span>Anlık İleti — selimkadiryaar31</span><small id="ms-durum">(Meşgul)</small></div>
+        <div class="msn-govde">
+          <div class="msn-akis" id="ma">
+            <p><span class="kim">[03:58] ${yaziGuvenli(adi())}:</span> orada mısın</p>
+            <p><span class="kim">[04:04] ${yaziGuvenli(adi())}:</span> çevrimiçi görünüyorsun neden bakmıyorsun</p>
+            <p class="sis">Sistem: selimkadiryaar31 meşgul olduğundan iletileriniz gecikebilir.</p>
+          </div>
+          <div class="msn-yan">
+            <div class="msn-av" id="mo"><i></i><i></i></div>
+            <div class="msn-av sen"><canvas id="ms-av" width="64" height="64"></canvas></div>
+          </div>
+        </div>
+        <div class="msn-alt">
+          <div class="msn-arac">
+            <button type="button" id="msn-titresim">Titreşim Gönder</button>
+            <button type="button" id="msn-gec" hidden>Bağlantıyı Kes »</button>
+          </div>
+          <p class="msn-durum" id="md"></p>
+          <form class="msn-form" id="mf" autocomplete="off">
+            <input id="msn-girdi" type="text" maxlength="90" placeholder="ileti yaz" spellcheck="false" autocomplete="off">
+            <button type="submit">Gönder</button>
+          </form>
+        </div>
+      </div>
+    </div>`, 'msn');
+    avatarCiz($k('#ms-av'), 64);
+    const akis = $k('#ma'), durum = $k('#md'), karsi = $k('#ms-durum'), av = $k('#mo');
+    const tit = $k('#msn-titresim'), gec = $k('#msn-gec'), girdi = $k('#msn-girdi');
+    const ekle = (html) => {
+      const p = document.createElement('p');
+      p.innerHTML = html;
+      akis.appendChild(p);
+      akis.scrollTop = akis.scrollHeight;
+      return p;
+    };
+    const silKes = O.dinle('sildi', () => {
+      if (kok.dataset.cag === 'msn') durum.textContent = 'selimkadiryaar31 sildiğin iletiyi gördü.';
+    });
+    $k('#mf').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = girdi.value.trim();
+      if (!v) return;
+      girdi.value = '';
+      ekle(`<span class="kim">${yaziGuvenli(adi())}:</span> ${yaziGuvenli(v)}`);
+      durum.textContent = 'İleti teslim edildi. Cevap yok.';
+      Ses.tik(0.3);
+    });
+
+    let yapildi = false;
+    async function titresimYap() {
+      if (yapildi || kok.dataset.cag !== 'msn') return;
+      yapildi = true;
+      tit.disabled = true;
+      ekle('<p class="sis">* Bir titreşim gönderdiniz.</p>');
+      Ses.degauss(0.32);
+      await bekle(azalt ? 400 : 3100);
+      if (kok.dataset.cag !== 'msn') return;
+      Ses.sus(0.1);
+      karsi.textContent = '(Çevrimiçi)';
+      await bekle(azalt ? 300 : 1200);
+      Ses.don(0.5);
+      ekle('<span class="tit">* selimkadiryaar31 size bir titreşim gönderdi!</span>');
+      if (!azalt) {
+        kok.classList.add('vhs-sarsinti');
+        setTimeout(() => kok.classList.remove('vhs-sarsinti'), 900);
+      }
+      av.classList.add('parla');
+      setTimeout(() => av.classList.remove('parla'), 240);
+      Ses.vurus(0.95);
+      Ses.parazit(0.55, 0.22);
+      Sn.titret([140, 50, 180, 40, 120]);
+      await bekle(900);
+      karsi.textContent = '(Çevrimdışı)';
+      durum.textContent = 'Karşı taraf oturumu kapattı.';
+      gec.hidden = false;
+    }
+    tit.addEventListener('click', titresimYap);
+    const oto = setTimeout(titresimYap, azalt ? 3000 : 14000);
+    await basinca(gec);
+    clearTimeout(oto);
+    if (typeof silKes === 'function') silKes();
   }
 
   // ---------- 2004: forum ----------
@@ -281,7 +379,7 @@
 
   // ---------- 1969: terminal ----------
   async function terminal() {
-    const $k = kur(`<div class="c-tty"><pre id="tp"></pre><div id="ti" class="c-tty-is"></div><p class="c-tty-not" id="tn" hidden>Bu kısım uydurma değil: ilk mesaj gerçekten yalnızca «LO» olabildi. Gerisi uydurma.</p></div>`, 'tty');
+    const $k = kur(`<div class="c-tty"><pre id="tp"></pre><div id="ti" class="c-tty-is"></div></div>`, 'tty');
     const p = $k('#tp');
     async function yaz(m, hiz) {
       if (azalt) {
@@ -302,7 +400,6 @@
     await bekle(700);
     await yaz('*** SISTEM COKTU ***', 15);
     Ses.parazit(0.35, 0.08);
-    $k('#tn').hidden = false;
     await bekle(2300);
     await yaz('> GIN', 240);
     await bekle(900);
@@ -500,6 +597,7 @@
 
   const CAGLAR = [
     { ad: 'v30', yil: '2013', f: servis, g: 0.26 },
+    { ad: 'v26', yil: '2005', f: msn, g: 0.29 },
     { ad: 'v24', yil: '2004', f: forum, g: 0.32 },
     { ad: 'v13', yil: '1996', f: sayfa96, g: 0.38 },
     { ad: 'v7', yil: '1969', f: terminal, g: 0.46 },

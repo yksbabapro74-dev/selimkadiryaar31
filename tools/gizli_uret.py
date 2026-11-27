@@ -146,6 +146,15 @@ def gorseller_uret(a):
 
 def sayfa_oku(yol):
     s = open(yol, encoding='utf-8').read()
+    if os.path.basename(yol) == 'defter.html':
+        son_parca_yol = os.path.join(KAYNAK, '_son_parca.txt')
+        ek = ''
+        if os.path.exists(son_parca_yol):
+            icerik = open(son_parca_yol, encoding='utf-8').read().strip()
+            if '|' in icerik:
+                parca, toplam = icerik.split('|', 1)
+                ek = f' · son parça ({toplam}/{toplam}): <span class="kod">{parca}</span>'
+        s = s.replace('{{SON_PARCA}}', ek)
     baslik = re.search(r'<!--\s*baslik:(.*?)-->', s)
     t = baslik.group(1).strip() if baslik else '—'
     s = re.sub(r'<!--\s*baslik:.*?-->', '', s, count=1)

@@ -7,6 +7,7 @@
   const kok = document.documentElement;
   const esik = document.getElementById('esik');
   if (!esik) return;
+  depo.yaz('kat31_girdi', '1');
   const tuval = document.getElementById('esik-muhur');
   const c = tuval.getContext('2d');
   const N = tuval.width;
@@ -22,12 +23,17 @@
   function satirlar() {
     const { ad, gelis } = kayit;
     const s = [];
+    let rapor = null;
+    try { rapor = JSON.parse(depo.al('rapor') || 'null'); } catch (e) { rapor = null; }
     if (depo.al('taslak')) {
       s.push(ad ? `${ad}.` : 'Sen.', 'Taslakları gördün. Kimseye söylemedin, değil mi?');
     } else if (depo.al('kacti')) {
       s.push(ad ? `Çağrıyı yarıda bıraktın, ${ad}.` : 'Çağrıyı yarıda bıraktın.', 'Kaçmak da cevaptır. Not edildi.');
     } else if (kayit.cevap === 'verdi') {
       s.push(ad ? `Cevap vermiştin, ${ad}.` : 'Cevap vermiştin.', 'Kapanmadı.');
+    } else if (rapor) {
+      s.push(rapor.kipirdadi ? 'CAM 16\'da kıpırdamıştın. Burası daha eski.' : 'Kaydı tamamladın. Arşive indin.');
+      s.push('Çıkış menüsü burada da yok.');
     } else if (gelis >= 30) {
       s.push(ad ? `${ad}.` : 'Sen.', `${gelis + 1}. gelişin. Artık saymıyoruz.`);
     } else if (gelis >= 1) {

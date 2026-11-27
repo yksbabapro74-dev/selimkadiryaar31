@@ -1,7 +1,7 @@
-// Mağaza: acıklı bir indie oyun sayfası. Burası korkunç değil. Olmamalı.
+// Arşiv düğümü: terk edilmiş bir yazılım indirme sayfası gibi durur. Parodi yok, sakin ve tekinsiz.
 (function () {
   'use strict';
-  const O = window.Ortak, Ses = window.Ses, S = window.Sifre, D = window.Davet, Y = window.Yonetmen;
+  const O = window.Ortak, Ses = window.Ses, S = window.Sifre, D = window.Davet, Y = window.Yonetmen, V = window.Veri;
   const { depo, kayit, azalt } = O;
   const $ = (s) => document.querySelector(s);
 
@@ -22,27 +22,40 @@
     const r = raporOku();
     const ad = D.ad();
     const adim = depo.al('perde');
+    if (r) {
+      const eskiKapsam = $('#m-eski-kapsam');
+      if (eskiKapsam) eskiKapsam.hidden = false;
+    }
     if (!r && (!adim || adim === 'magaza')) return;
     if (r) {
       $('#m-indirme').textContent = '1';
       $('#m-guncel').textContent = sureYaz(Date.now() - r.bitti);
-      $('#m-surum-no').textContent = 'v31.0';
-      $('#m-surum-yazi').textContent = `${ad || 'misafir'} eklendi.`;
-      $('#m-takipci').textContent = '1 takipçi';
+      $('#m-surum-no').textContent = 'derleme #31';
+      $('#m-surum-yazi').textContent = `${ad || 'yerel_oturum'} eklendi.`;
+      $('#m-takipci').textContent = '1 abone';
       const li = document.createElement('li');
       const ust = document.createElement('p');
       ust.className = 'm-yorum-ust';
-      ust.textContent = `${ad || 'misafir'} · ★☆☆☆☆ · oynama süresi: ${Math.max(1, Math.round(r.sure / 60000))} dk`;
+      ust.textContent = `${ad || 'yerel_oturum'} · oturum süresi: ${Math.max(1, Math.round(r.sure / 60000))} dk`;
       const yaz = document.createElement('p');
-      yaz.textContent = r.kipirdadi ? 'çıkış menüsü yok' : 'çıkış menüsü yok. kıpırdamadım. yine de yok.';
+      yaz.textContent = r.kipirdadi ? 'çıkış menüsü yok.' : 'çıkış menüsü yok. kıpırdamadım. yine de yok.';
       li.append(ust, yaz);
       $('#m-yorum-liste').appendChild(li);
       $('#m-yorum-sayi').textContent = '(1)';
       $('#m-yorum-bos').hidden = true;
-      $('#m-aciklama').textContent = 'oyun. oynadın.';
+      $('#m-aciklama').textContent = 'kayıt yazılımı. tamamlandı.';
     } else {
       $('#m-guncel').textContent = 'az önce';
-      $('#m-surum-yazi').textContent = `${ad || 'misafir'} ekleniyor.`;
+      $('#m-surum-yazi').textContent = `${ad || 'yerel_oturum'} ekleniyor.`;
+    }
+  }
+
+  function sistemYaz() {
+    const k = O.kimlik();
+    if ($('#m-os')) $('#m-os').textContent = k.os;
+    if (V && V.d) {
+      if ($('#m-gpu') && V.d.gpu) $('#m-gpu').textContent = V.d.gpu;
+      if ($('#m-hz') && V.d.hz) $('#m-hz').textContent = `${V.d.hz} Hz`;
     }
   }
 
@@ -51,7 +64,7 @@
     const ad = D.ad() || O.misafir();
     setTimeout(() => {
       if (!document.querySelector('#magaza') || $('#magaza').hidden) return;
-      el.textContent = `${ad} yorum yazıyor…`;
+      el.textContent = `${ad} düğümden yazıyor…`;
       el.hidden = false;
       setTimeout(() => { el.hidden = true; }, azalt ? 6000 : 4800);
     }, 14000);
@@ -64,7 +77,7 @@
     if (Number.isNaN(hedef.getTime())) return;
     const g = Math.ceil((hedef - Date.now()) / 864e5);
     $('#m-cikis-satir').hidden = false;
-    $('#m-cikis').textContent = g > 0 ? `${g} gün` : 'çıktı';
+    $('#m-cikis').textContent = g > 0 ? `${g} gün` : 'açık';
   }
 
   // Devam edene doğru düğmeler.
@@ -81,14 +94,14 @@
       b.addEventListener('click', f);
       kutu.appendChild(b);
     };
-    $('#m-oyna').textContent = r ? 'Baştan oyna' : 'Kaldığın yerden devam et';
+    $('#m-oyna').textContent = r ? 'Kaydı baştan al' : 'Kaldığın yerden devam et';
     if (r) kapiDugme('Sonuna dön', () => anahtarla(() => gecis('final')));
     kutu.hidden = !r;
     if (r) {
       const a = document.createElement('a');
       a.className = 'm-oyna m-ikincil';
       a.href = 'kat31.html';
-      a.textContent = 'Eski sürüm (kat 31)';
+      a.textContent = 'Ham arşiv (kat -31)';
       kutu.appendChild(a);
     }
   }
@@ -98,7 +111,7 @@
     return adim;
   }
 
-  // Sayfanın rengi gider. Komik olan biter.
+  // Sayfanın rengi gider.
   async function gecis(ad) {
     Ses.uyan();
     Ses.can(87.31, 12, 0.5);
@@ -189,11 +202,11 @@
       s.hidden = true;
       return;
     }
-    s.textContent = `«${q}» için sonuç yok. Bu rafta tek oyun var. Hep tek oyun vardı.`;
+    s.textContent = `«${q}» için sonuç yok. Bu düğümde tek kayıt var. Hep tek kayıt vardı.`;
     s.hidden = false;
   });
   $('#m-giris').addEventListener('click', (e) => {
-    e.currentTarget.textContent = 'zaten girdin';
+    e.currentTarget.textContent = 'oturum açık';
     e.currentTarget.disabled = true;
   });
   $('#kaydi-sil').addEventListener('click', () => {
@@ -214,15 +227,14 @@
     }, { once: true });
   });
 
-  // Sayfa bakmadığında değişir. Burası korkunç değil; yalnızca bir şey yerinde durmuyor.
+  // Sayfa bakmadığında değişir.
   function sizinti() {
     const kapak = $('#m-kapak-resim'), yazi = document.querySelector('.m-kapak-yazi');
     const kapakDegis = () => {
       if ($('#magaza').hidden || kapak.dataset.degisti) return;
       kapak.dataset.degisti = '1';
-      // Anahtarı olmayana görsel yok: yalnızca yazı değişir.
       if (!S.anahtar()) {
-        yazi.textContent = 'kapak görseli yapıldı. anahtarı olana.';
+        yazi.textContent = 'önizleme karesi güncellendi (anahtar bekliyor)';
         return;
       }
       const yol = 'kamera/c10_uzak.jpg';
@@ -232,7 +244,7 @@
         kapak.alt = 'Gece, gözetleme kamerası görüntüsü. Apartman koridorunun dibinde biri duruyor.';
         kapak.style.mixBlendMode = 'normal';
         kapak.style.imageRendering = 'auto';
-        yazi.textContent = 'kapak görseli yapıldı';
+        yazi.textContent = 'önizleme karesi güncellendi';
       }).catch(() => {});
     };
     document.addEventListener('visibilitychange', () => {
@@ -240,9 +252,38 @@
     });
     setTimeout(kapakDegis, 62000);
     setTimeout(() => {
-      if (!$('#magaza').hidden) $('#m-oynayan').textContent = '2';
-    }, 47000);
+      if (!$('#magaza').hidden) $('#m-oynayan').textContent = '2 (aynı düğüm)';
+    }, 28000);
+    setTimeout(() => {
+      if (!$('#magaza').hidden) sistemYaz();
+    }, 6000);
+
+    let indi = false, aciklamaDegisti = false;
+    addEventListener('scroll', () => {
+      if ($('#magaza').hidden || aciklamaDegisti) return;
+      if (scrollY > 360) indi = true;
+      if (indi && scrollY < 80) {
+        aciklamaDegisti = true;
+        $('#m-aciklama').textContent = 'Kayıt yazılımı. Şu an bu sekmeyi okuyor.';
+      }
+    }, { passive: true });
   }
+
+  O.dinle('donanim', () => { if (!$('#magaza').hidden) sistemYaz(); });
+  O.dinle('cevre', () => { if (!$('#magaza').hidden) sistemYaz(); });
+  O.dinle('ikinci-sekme', () => {
+    if ($('#magaza').hidden) return;
+    const el = $('#m-yaziyor');
+    el.textContent = 'İkinci sekmeyi kapat.';
+    el.hidden = false;
+  });
+  O.dinle('sarj', () => {
+    if ($('#magaza').hidden) return;
+    const el = $('#m-yaziyor');
+    el.textContent = 'Güç kaynağı değişti. Kayıt kesilmez.';
+    el.hidden = false;
+    setTimeout(() => { el.hidden = true; }, 4500);
+  });
 
   Y.kaydet('magaza', async () => {
     gecmisiYaz();

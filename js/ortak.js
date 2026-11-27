@@ -47,6 +47,145 @@ window.Ortak = (function () {
     kayit.cevap = null;
   }
 
+  // ---------- sistem saati hilesi tespiti ----------
+  const basWall = Date.now(), basPerf = performance.now();
+  (function saatTabaniKur() {
+    try {
+      const son = parseInt(depo.al('son_gercek_saat'), 10) || 0;
+      if (son && Date.now() < son - 120000) depo.yaz('saat_hile', '1');
+      if (!sessionStorage.getItem('kadim.saat_taban')) {
+        sessionStorage.setItem('kadim.saat_taban', JSON.stringify({ w: basWall, p: basPerf }));
+      }
+    } catch (e) { /* gizli sekme */ }
+  })();
+  function saatHilesiMi() {
+    if (depo.al('saat_hile') === '1') return true;
+    const fark = Math.abs((Date.now() - basWall) - (performance.now() - basPerf));
+    if (fark > 90000) {
+      depo.yaz('saat_hile', '1');
+      return true;
+    }
+    try {
+      const t = JSON.parse(sessionStorage.getItem('kadim.saat_taban') || 'null');
+      if (t && Date.now() < t.w - 60000) {
+        depo.yaz('saat_hile', '1');
+        return true;
+      }
+    } catch (e) { /* gizli sekme */ }
+    return false;
+  }
+  addEventListener('pagehide', () => {
+    if (!saatHilesiMi() && kayit.gelis) depo.yaz('son_gercek_saat', String(Date.now()));
+  });
+
+  // ---------- yazıp silinen tuş vuruşları (parola kutuları hariç) ----------
+  const PAROLA_ID = new Set(['m-anahtar-girdi', 'esik-parola', 'kp', 'f-kapi-girdi']);
+  const silinenTepe = new WeakMap();
+  function silinenler() {
+    try { return JSON.parse(depo.al('silinen') || '[]'); } catch (e) { return []; }
+  }
+  function silinenKaydet(metin) {
+    const temiz = String(metin || '').trim().slice(0, 60);
+    if (temiz.length < 4) return;
+    const l = silinenler().filter((x) => x !== temiz);
+    l.push(temiz);
+    depo.yaz('silinen', JSON.stringify(l.slice(-8)));
+    yay('sildi', temiz);
+  }
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
+    if (el.type === 'password' || PAROLA_ID.has(el.id)) return;
+    const simdi = el.value || '';
+    const tepe = silinenTepe.get(el) || '';
+    if (simdi.length >= tepe.length) {
+      silinenTepe.set(el, simdi);
+      return;
+    }
+    if (tepe.trim().length >= 4 && (tepe.length - simdi.length >= 4 || simdi.trim().length === 0)) {
+      silinenKaydet(tepe);
+      silinenTepe.set(el, simdi);
+    }
+  }, true);
+  document.addEventListener('submit', (e) => {
+    if (!e.target || !e.target.querySelectorAll) return;
+    e.target.querySelectorAll('input,textarea').forEach((el) => silinenTepe.set(el, ''));
+  }, true);
+
+  // ---------- çift sekme ve pencere koordinat ağı ----------
+  const sekmeId = Math.random().toString(36).slice(2, 10);
+  const komsular = new Map();
+  let kanal = null, ilkKomsuBildirildi = false;
+  if (window.BroadcastChannel) {
+    try {
+      kanal = new BroadcastChannel('kadim31');
+      kanal.onmessage = (e) => {
+        const m = e.data;
+        if (!m || m.id === sekmeId) return;
+        if (m.tip === 'kapandi') {
+          komsular.delete(m.id);
+          return;
+        }
+        if (m.tip === 'nabiz') {
+          const yeni = !komsular.has(m.id);
+          komsular.set(m.id, m);
+          if (yeni && !ilkKomsuBildirildi) {
+            ilkKomsuBildirildi = true;
+            yay('ikinci-sekme', komsular.size + 1);
+          }
+        }
+      };
+      const nabizAt = () => {
+        if (!kanal) return;
+        try {
+          kanal.postMessage({
+            tip: 'nabiz', id: sekmeId,
+            sahne: document.documentElement.dataset.sahne || location.pathname,
+            sx: window.screenX, sy: window.screenY,
+            w: window.innerWidth, h: window.innerHeight,
+            ow: window.outerWidth, oh: window.outerHeight,
+            t: Date.now(),
+          });
+        } catch (err) { /* kanal kapalı */ }
+      };
+      nabizAt();
+      setInterval(nabizAt, 400);
+      addEventListener('resize', nabizAt);
+      addEventListener('pagehide', () => {
+        try { kanal.postMessage({ tip: 'kapandi', id: sekmeId }); } catch (err) { /* kapalı */ }
+      });
+    } catch (e) { /* desteklenmiyor */ }
+  }
+  function digerPencereler() {
+    const n = Date.now();
+    const cik = [];
+    komsular.forEach((v, k) => {
+      if (n - v.t <= 1600) cik.push(v);
+      else komsular.delete(k);
+    });
+    return cik;
+  }
+
+  // ---------- VHS / analog kaset bozulma yardımcısı ----------
+  function vhsCiz(ctx, W, H, guc) {
+    if (azalt) return;
+    const g = guc === undefined ? 1 : guc;
+    const seritSayi = Math.max(1, Math.round(g * 3));
+    for (let i = 0; i < seritSayi; i++) {
+      if (Math.random() > 0.55 * g) continue;
+      const y = Math.floor(Math.random() * (H - 8));
+      const h = 2 + Math.floor(Math.random() * 6);
+      const dx = Math.round((Math.random() - 0.5) * 14 * g);
+      if (dx) ctx.drawImage(ctx.canvas, 0, y, W, h, dx, y, W, h);
+    }
+    // Alt kenarda manyetik kafa geçiş çizgisi
+    if (Math.random() < 0.75 * g) {
+      const hy = H - 2 - Math.floor(Math.random() * 4);
+      ctx.fillStyle = `rgba(220,220,220,${(0.16 * Math.min(1.5, g)).toFixed(2)})`;
+      ctx.fillRect(Math.floor(Math.random() * W * 0.3), hy, Math.floor(W * (0.4 + Math.random() * 0.5)), 1);
+    }
+  }
+
   // Bu makinede zaten görünen şeyler. Okunur, gösterilir, hiçbir yere gitmez.
   function kimlik() {
     const ua = navigator.userAgent;
@@ -369,5 +508,6 @@ window.Ortak = (function () {
   return {
     azalt, RENK, CSS_RENK, BAYER, depo, kayit, unut, kimlik, dinle, yay, javaHash, gerilim, olay,
     portreResmi, griOrnekle, atkinson, dikisResmi, kalem, muhur, onion, misafir, kameraHarita, kameraCiz, oluSayfa,
+    saatHilesiMi, silinenler, digerPencereler, sekmeId, vhsCiz,
   };
 })();

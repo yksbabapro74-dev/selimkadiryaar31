@@ -392,3 +392,7 @@ html.c16 body{padding-bottom:210px}
 }
 @media (min-width:561px) and (max-width:700px){html.c16 #fisilti{bottom:194px}}
 @media (prefers-reduced-motion:reduce){#yakin{transition:none}}
+@media print{
+  body>*{display:none!important}
+  body::after{content:"KAĞIDA GEÇMEZ. // 1921'DE DENEDİLER. // KAYIT: SELİMKADİRYAAR31";display:block;padding:42vh 10vw;text-align:center;font:16pt monospace;color:#000}
+}

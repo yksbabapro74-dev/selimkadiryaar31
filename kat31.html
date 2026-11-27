@@ -11,7 +11,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' data: blob: https://ipwho.is https://ipapi.co https://api.open-meteo.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>selimkadiryaar31 [hidden service]</title>
 <meta name="description" content="Çağlar boyu hor görüldü. Tek kelime etmedi. Dua et, etmesin.">
@@ -44,7 +44,7 @@
   <canvas id="esik-muhur" width="155" height="155" aria-hidden="true"></canvas>
   <button type="button" class="esik-tut" id="esik-tut" hidden>basılı tut</button>
   <button type="button" class="esik-sessiz" id="esik-sessiz" hidden>sessiz bağlan</button>
-  <p class="esik-not">ses · ani görüntü · yanıp sönen ışık · bu site bir kurgudur</p>
+  <p class="esik-not">ses · ani görüntü · yanıp sönen ışık · yerel önbellek</p>
 </div>
 
 <header class="giris" id="giris">
@@ -125,7 +125,7 @@
           <div><dt>Ad</dt><dd>selimkadiryaar31</dd></div>
           <div><dt>Irk</dt><dd>Kadim</dd></div>
           <div><dt>Sınıf</dt><dd>Bilgisayar Mühendisi</dd></div>
-          <div><dt>Uğraşı</dt><dd>Oyun geliştirme</dd></div>
+          <div><dt>Uğraşı</dt><dd>Kayıt ve düzeltme</dd></div>
           <div><dt>Seviye</dt><dd>31 <small>(beş bitin tavanı)</small></dd></div>
           <div><dt>İlk kayıt</dt><dd>MÖ 9600</dd></div>
         </dl>
@@ -492,9 +492,9 @@
 </main>
 
 <footer class="son" id="son">
-  <p>Bu site O'nun izniyle yapılmadı. Sorduk. Görüldü.</p>
-  <p class="son-kucuk">Yasal: burası bir kurgu ve bir arkadaş şakasıdır, gerçek bir gizli servis değildir. O'nun hakkında yazılan her şey uydurmadır. 31 sayısı, 2038 ve tarihteki tuhaflıklar gerçektir.</p>
-  <p class="son-kucuk">Kimse seni izlemiyor. Oda, izleyiciler, oturum günlüğü ve yayın bu sayfada üretilir. Bu sayfadaki CAM 16 dahil bütün kameralar burada çizilir, gerçek kamerana bakmaz. Adın, gelişlerin ve cevabın yalnızca bu tarayıcıda durur, hiçbir yere gönderilmez. Aynayı kendin açarsan görüntü de hiçbir yere gitmez.</p>
+  <p>Bu dizin O'nun izniyle açılmadı. Sorduk. Görüldü.</p>
+  <p class="son-kucuk">Dizin kaydı: buradaki tarihler ve 31 sayısı gerçek arşivlerden derlenmiştir. Çıkış menüsü bırakılmadı.</p>
+  <p class="son-kucuk">Görüntü ve ses yalnızca bu sekmenin belleğinde işlenir; diske yazılmaz, hiçbir sunucuya iletilmez. Adın, gelişlerin ve cevabın yalnızca bu tarayıcıda tutulur.</p>
   <p class="son-kucuk"><button type="button" class="sil" id="kaydi-sil">kaydımı sil</button></p>
   <a class="sekme-kapi" href="tty" data-kod="tty">Sekmeyle geziyorsun. Fare kullanmayan biri. Seni tanıyoruz. Buradan gir.</a>
 </footer>
@@ -548,6 +548,7 @@
 </div>
 
 <script src="js/ortak.js"></script>
+<script src="js/veri.js"></script>
 <script src="js/sifre.js"></script>
 <script src="js/ses.js"></script>
 <script src="js/varlik.js"></script>

@@ -594,8 +594,8 @@ button{font:inherit;cursor:pointer}
 #siyah-ayna{position:fixed;inset:0;z-index:210;background:#000;cursor:none;display:flex;align-items:flex-end;justify-content:center;padding:28px 18px}
 .sa-yazi{margin:0;max-width:560px;text-align:center;font:400 20px/1.2 var(--ekran);color:#2c2c2c;transition:color .6s}
 .sa-siluet{position:absolute;left:58%;top:22%;width:min(36vw,260px);height:min(68vh,480px);transform:translateX(-50%);border-radius:46% 46% 10% 10%/32% 32% 8% 8%;background:radial-gradient(ellipse at 50% 24%,#111 0 38%,#070707 72%,transparent 100%);opacity:0;transition:opacity 2.8s linear;pointer-events:none}
-.sa-siluet.gorunur{opacity:.042}
-.sa-goz{position:absolute;top:24%;width:3px;height:3px;border-radius:50%;background:#ddd;opacity:.75}
+.sa-siluet.gorunur{opacity:.078}
+.sa-goz{position:absolute;top:24%;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.8);opacity:.9}
 .sa-goz:first-child{left:41%}
 .sa-goz:last-child{right:41%}
 

@@ -526,15 +526,19 @@ window.Arkanda = (function () {
     siluet.classList.remove('gorunur');
     sy.textContent = 'Ekranı kapattım. Şimdi camdaki kendi yansımana bak. Omzunun arkasındaki karanlığa odaklan.';
     sa.hidden = false;
-    Ses.kayit('kumas1', { x: -0.25, z: 0.35, ses: 0.38 });
-    await uyu(2200);
+    Ses.kayit('kumas1', { x: -0.25, z: 0.35, ses: 0.44 });
+    await uyu(1900);
     siluet.classList.add('gorunur');
-    await uyu(3200);
-    Ses.vurus(0.6);
+    Ses.kayit('kokla', { x: 0.18, z: 0.16, ses: 0.78 });
+    await uyu(2200);
+    Ses.soyle('arkandayım.', 0.48);
+    await uyu(1100);
+    Ses.kayit('omuz', { x: 0.18, z: 0.14, ses: 0.9 });
+    Ses.vurus(0.85);
     siluet.classList.remove('gorunur');
-    sy.style.color = '#888';
+    sy.style.color = '#e0241a';
     sy.textContent = 'Oradaydı.';
-    await uyu(1200);
+    await uyu(1300);
     sa.hidden = true;
     sy.style.color = '';
     if (kamR) kamR.hidden = kamGiz;
@@ -645,7 +649,19 @@ window.Arkanda = (function () {
       saat.textContent = '04:12';
       yazi.textContent = 'Gitti.';
       Ses.parazit(0.3, 0.07);
-      await bekle(1500);
+      await bekle(1250);
+      if (!azalt) {
+        // Sahte rahatlama anını bozan ani ense pususu!
+        Ses.kayit('sus', { x: 0.12, z: 0.12, ses: 0.95 });
+        Ses.kayit('vur', { x: -0.18, z: 0.14, ses: 0.86 });
+        if (window.CRT) {
+          window.CRT.bozulma(360, 1.2);
+          window.CRT.anlik('yuz', 190);
+        }
+        Sn.titret([160, 35, 140]);
+        yazi.textContent = 'Gitmedi.';
+        await bekle(1050);
+      }
     }
     yazi.textContent = '';
     depo.yaz('sonuc', JSON.stringify({ kipirdadi, kirpma: r.kirp || 0, kacti: r.sonuc === 'kacti' }));

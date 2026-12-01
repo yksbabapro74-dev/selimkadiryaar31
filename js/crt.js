@@ -174,11 +174,38 @@ window.CRT = (function () {
       if (n >= bozulmaBit) bozulmaGuc = 0;
     }
 
-    // 5. Subliminal 90ms fosfor hayalet karesi
+    // 5. Subliminal 90-220ms fosfor hayalet / suret yüz karesi
     if (n < anlikBit) {
-      c.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      c.fillStyle = anlikTip === 'yuz' ? 'rgba(18, 0, 0, 0.92)' : 'rgba(0, 0, 0, 0.78)';
       c.fillRect(0, 0, W, H);
-      if (anlikTip === 'goz') {
+      if (anlikTip === 'yuz') {
+        // Sündürülmüş çeneli, oyuk gözlü, kanlı CRT suret karesi
+        const cx = W * 0.5 + (Math.random() - 0.5) * 6;
+        const cy = H * 0.45 + (Math.random() - 0.5) * 4;
+        c.fillStyle = '#c8c4b8';
+        c.beginPath();
+        c.ellipse(cx, cy, 46, 68, 0, 0, Math.PI * 2);
+        c.fill();
+        // Oyuk göz çukurları
+        c.fillStyle = '#000';
+        c.beginPath();
+        c.ellipse(cx - 17, cy - 12, 11, 14, -0.1, 0, Math.PI * 2);
+        c.ellipse(cx + 17, cy - 12, 11, 14, 0.1, 0, Math.PI * 2);
+        c.fill();
+        // Çökük açık ağız
+        c.beginPath();
+        c.ellipse(cx, cy + 32, 15, 24, 0, 0, Math.PI * 2);
+        c.fill();
+        // İğne ucu beyaz-kızıl göz bebekleri
+        c.fillStyle = '#f0201a';
+        c.fillRect(Math.round(cx - 18), Math.round(cy - 13), 3, 3);
+        c.fillRect(Math.round(cx + 16), Math.round(cy - 13), 3, 3);
+        // Yatay kanlı tarama çizgileri
+        for (let i = 0; i < 12; i++) {
+          c.fillStyle = i % 2 ? 'rgba(240,32,26,.38)' : 'rgba(0,0,0,.55)';
+          c.fillRect(0, Math.floor(Math.random() * H), W, 2 + Math.floor(Math.random() * 4));
+        }
+      } else if (anlikTip === 'goz') {
         c.fillStyle = '#040404';
         c.beginPath();
         c.ellipse(W * 0.5, H * 0.44, 24, 34, 0, 0, Math.PI * 2);
@@ -221,6 +248,21 @@ window.CRT = (function () {
     if (O.saatHilesiMi && O.saatHilesiMi()) {
       setTimeout(() => uyari('SİSTEM SAATİ DEĞİŞTİRİLDİ // KAYIT GERÇEK SAATİ BİLİR', 5200), 3200);
     }
+    let tamEkranOldu = false;
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement) {
+        tamEkranOldu = true;
+      } else if (tamEkranOldu) {
+        tamEkranOldu = false;
+        const sahne = document.documentElement.dataset.sahne;
+        if (sahne && sahne !== 'magaza' && sahne !== 'final') {
+          bozulma(360, 1.1);
+          anlik('yuz', 130);
+          uyari('TAM EKRANDAN ÇIKTIN // KAÇAMAZSIN', 3800);
+          if (window.Ses && window.Ses.kayit) window.Ses.kayit('vur', { x: 0.25, z: 0.25, ses: 0.55 });
+        }
+      }
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', kur);

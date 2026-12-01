@@ -219,12 +219,16 @@
 
     Ses.sonar(tamBurada || yakininda);
     haritaGuncelle(true);
+    if (tamBurada) {
+      Ses.kayit('kazima2', { x: 0.24, z: 0.22, ses: 0.68 });
+      if (window.CRT) window.CRT.bozulma(260, 0.95);
+    }
 
     if (sonarYazi) {
       sonarYazi.hidden = false;
       sonarYazi.classList.toggle('tehlike', tamBurada || yakininda);
       sonarYazi.textContent = tamBurada
-        ? `SONAR // TEMAS ALGILANDI: ${ISIM(secili)}`
+        ? `SONAR // HEMEN BURADA (${ISIM(secili)}) — GÖZÜNÜ AYIRMA!`
         : yakininda
           ? 'SONAR // KOMŞU SEKTÖRDE YAKIN YANKI'
           : `SONAR // ${ISIM(secili)} TEMİZ`;
@@ -321,16 +325,28 @@
   const cizimC = cizimT.getContext('2d');
   const cizimV = cizimC.createImageData(88, 66), cizimP = new Uint32Array(cizimV.data.buffer);
   const cizimH = O.kameraHarita('sandalye', 88, 66);
+  let cam16Hayalet = false, cam16FlasBit = 0;
   function bizimOda(c, W, H) {
     if (B.acikMi() && B.ciz(c, W, H)) {
       if (W <= BW) B.griIsle(c, W, H, { gurultu: azalt ? 3 : 12 });
-      return;
+    } else {
+      O.kameraCiz(cizimP, 88, 66, cizimH, { gurultu: azalt ? 0.012 : 0.1, gri: true });
+      cizimC.putImageData(cizimV, 0, 0);
+      c.imageSmoothingEnabled = false;
+      c.drawImage(cizimT, 0, 0, W, H);
+      c.imageSmoothingEnabled = true;
     }
-    O.kameraCiz(cizimP, 88, 66, cizimH, { gurultu: azalt ? 0.012 : 0.1, gri: true });
-    cizimC.putImageData(cizimV, 0, 0);
-    c.imageSmoothingEnabled = false;
-    c.drawImage(cizimT, 0, 0, W, H);
-    c.imageSmoothingEnabled = true;
+    // Eve girdiğinde CAM 16'ya geçince arkada 280 ms iki beyaz göz belirir.
+    if (!azalt && W >= 200 && performance.now() < cam16FlasBit) {
+      c.fillStyle = 'rgba(0,0,0,0.72)';
+      c.beginPath();
+      c.ellipse(W * 0.72, H * 0.34, W * 0.07, H * 0.15, 0.12, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.fillRect(Math.round(W * 0.695), Math.round(H * 0.31), 3, 2);
+      c.fillRect(Math.round(W * 0.74), Math.round(H * 0.31), 3, 2);
+      O.vhsCiz(c, W, H, 1.5);
+    }
   }
 
   function hucreKur() {
@@ -422,12 +438,15 @@
     dinlemeBitis = 0;
     kok.classList.remove('dinleme');
     Ses.cinlama(0);
+    Ses.kayit('vur', { x: -0.2, z: 0.16, ses: 0.92 });
+    Ses.kayit('panik', { x: 0.18, z: 0.18, ses: 0.62 });
+    Sn.titret([180, 35, 160]);
     if (window.CRT) {
-      window.CRT.bozulma(360, 1.0);
-      window.CRT.anlik('goz', 90);
+      window.CRT.bozulma(520, 1.35);
+      window.CRT.anlik('yuz', 210);
     }
-    notYaz(sebep || 'Seni duydu.');
-    setTimeout(() => { if (oyunda) notYaz(''); }, 2200);
+    notYaz(sebep || 'SENİ DUYDU.');
+    setTimeout(() => { if (oyunda) notYaz(''); }, 2400);
     yuru();
   }
   function sec(i) {
@@ -436,6 +455,11 @@
     etiketYaz();
     Ses.tik(0.3);
     parazit.set(i, performance.now() + (azalt ? 0 : 140));
+    if (i === CAM16 && adim >= 10 && !cam16Hayalet && !azalt) {
+      cam16Hayalet = true;
+      cam16FlasBit = performance.now() + 340;
+      Ses.kayit('kokla', { x: 0.16, z: 0.16, ses: 0.78 });
+    }
     if (performance.now() < dinlemeBitis && performance.now() - dinlemeBas > 700) {
       dinlemeBoz('Kamera anahtarı sesini duydu.');
     }
@@ -715,6 +739,8 @@
   let sarjDinle = false;
   Y.kaydet('oda', async () => {
     bitti = false;
+    cam16Hayalet = false;
+    cam16FlasBit = 0;
     hucreKur();
     adim = 0;
     birikim = 0;

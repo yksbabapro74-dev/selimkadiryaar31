@@ -361,6 +361,9 @@
     Ses.kasetTak();
     Ses.can(87.31, 12, 0.45);
     Ses.derinlik(0.06);
+    if (!azalt && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
     if (window.CRT) window.CRT.bozulma(420, 1.0);
     const m = $('#magaza');
     m.classList.add('sonuyor');
@@ -493,8 +496,14 @@
       if (!$('#magaza').hidden) {
         $('#m-oynayan').textContent = 'AKTİF İZLEYİCİ: 2 (aynı düğüm)';
         logEkle('Aynı düğümde ikinci izleyici bağlantısı saptandı.', true);
+        logEkle('EKRAN IŞIĞI CAMDAN SEÇİLİYOR — PERDEYİ KONTROL ET.', true);
+        if (!azalt && window.CRT) {
+          window.CRT.anlik('yuz', 130);
+          window.CRT.bozulma(220, 0.85);
+        }
+        Ses.kapiVur(0.65, 0.9);
       }
-    }, 24000);
+    }, 18000);
     setTimeout(() => {
       if (!$('#magaza').hidden) sistemYaz();
     }, 2200);

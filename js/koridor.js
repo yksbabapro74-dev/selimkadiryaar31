@@ -78,7 +78,7 @@
   const tus = { ileri: false, geri: false, sol: false, sag: false };
   let aktif = false, bitti = false, fenerAcik = true, pil = 100;
   let px = 2.0, py = 2.2, aci = Math.PI / 2, hedefAci = null;
-  let bob = 0, sars = 0, flasBit = 0, adimSayac = 0;
+  let bob = 0, sars = 0, flasBit = 0, adimSayac = 0, kapiVurdu = false, saldiri = false;
   let fig = { x: 2.0, y: 17.5, mod: 'on', gorunur: true };
   let basZ = 0, sonZ = 0, sonTitreme = 0, uyariGosterildi = false, sonAdimSes = 0, sonuc = 'sure';
   let gecisAyar = { uzaklik: 0.2, kirpma: 0 };
@@ -98,6 +98,12 @@
     if (!aktif) return;
     hedefAci = aci + Math.PI;
     Ses.kayit('kumas1', { x: 0.1, z: 0.2, ses: 0.35 });
+    // Arkanda takip ederken dönüp bakarsan üstüne koşar!
+    if (fig.mod === 'arka' && Math.hypot(px - fig.x, py - fig.y) < 6.8) {
+      saldiri = true;
+      yaziEl.textContent = 'ARKANA BAKTIN.';
+      Ses.kayit('kokla', { x: 0, z: 0.18, ses: 0.85 });
+    }
   }
 
   // Klavye ve dokunmatik kontroller
@@ -326,6 +332,26 @@
     if (!azalt) O.vhsCiz(ctx, W, H, sars > 0 ? 1.4 : 0.45);
   }
 
+  async function koridorYuz() {
+    if (azalt) return;
+    try {
+      const r = await O.portreResmi();
+      const e = document.createElement('canvas');
+      e.id = 'a-yuz';
+      const n = innerWidth < 700 ? 2 : 3;
+      const g = Math.floor(innerWidth / n), y = Math.floor(innerHeight / n);
+      e.width = g;
+      e.height = y;
+      const xc = e.getContext('2d');
+      const v = xc.createImageData(g, y);
+      O.atkinson(O.griOrnekle(r, g, y, [0, 0.26, 1, 0.68]), g, y, null, new Uint32Array(v.data.buffer), O.RENK.kor, 0xff000000);
+      xc.putImageData(v, 0, 0);
+      document.body.appendChild(e);
+      await Y.uyu(460);
+      e.remove();
+    } catch (h) { /* portre yoksa CRT yüzü yeter */ }
+  }
+
   // ---------- oyun döngüsü ----------
   let bitisCoz = null;
   async function bitir(neden) {
@@ -340,24 +366,27 @@
 
     if (neden === 'sigorta') {
       Ses.degauss(0.75);
+      Ses.kayit('vur', { x: 0.3, z: 0.2, ses: 0.78 });
       yaziEl.textContent = 'SİGORTA KALKTI — AMA O ARTIK ODADA.';
       if (window.CRT) window.CRT.bozulma(380, 1.0);
     } else if (neden === 'yakalandi') {
       fenerAcik = false;
       Ses.fenerTik();
-      Ses.vurus(1.0);
-      Ses.kayit('omuz', { x: 0.1, z: 0.15, ses: 0.8 });
-      Sn.titret([160, 40, 140]);
+      Ses.ciglik(0.95);
+      Ses.kayit('vur', { x: 0, z: 0.12, ses: 0.96 });
+      Ses.kayit('omuz', { x: 0.15, z: 0.12, ses: 0.92 });
+      Sn.titret([220, 35, 200, 30, 160]);
       if (window.CRT) {
-        window.CRT.bozulma(480, 1.3);
-        window.CRT.anlik('goz', 240);
+        window.CRT.bozulma(620, 1.5);
+        window.CRT.anlik('yuz', 280);
       }
       yaziEl.textContent = 'FENER SÖNDÜ. ARKANDA.';
+      await koridorYuz();
     } else {
       yaziEl.textContent = 'CAM 16\'YA DÖNÜLÜYOR.';
     }
 
-    await Y.bekle(azalt ? 400 : 1250);
+    await Y.bekle(azalt ? 400 : 1050);
     if (bitisCoz) bitisCoz();
   }
 
@@ -426,6 +455,16 @@
       return;
     }
 
+    // Daire 29 hizasında sol kapıya ani şiddetli vurma!
+    if (!kapiVurdu && py > 5.1) {
+      kapiVurdu = true;
+      flasBit = n + 200;
+      sars = 0.35;
+      Ses.kayit('vur', { x: -0.95, z: 0.15, ses: 0.9 });
+      Sn.titret(75);
+      if (window.CRT) window.CRT.bozulma(220, 0.85);
+    }
+
     // Varlık yapay zekası:
     // İlk yarıda koridorun ucunda bekler; 8.5m geçilince fener titrer ve ARKANA geçer!
     if (fig.mod === 'on') {
@@ -436,15 +475,16 @@
         flasBit = n + 340;
         sars = 0.45;
         Ses.parazit(0.28, 0.14);
-        Ses.adimlar(0.25, 2.2, 0.46, 3);
+        Ses.adimlar(0.25, 2.2, 0.48, 3);
+        Ses.kayit('nefes2', { x: 0.1, z: 0.35, ses: 0.72 });
         Sn.kalpAt(88);
         if (window.CRT) window.CRT.bozulma(280, 0.9);
         yaziEl.textContent = 'ÖNÜNDEN KAYBOLDU. ARKANDAN ADIM SESİ GELİYOR.';
         uyariGosterildi = true;
       }
     } else {
-      // Arkandan takip ediyor: fener kapalıysa çok yavaşlar, açıksa hızla yaklaşır!
-      const takipHiz = fenerAcik ? 2.55 : 0.65;
+      // Arkandan takip ediyor: arkana bakıp göz göze gelirsen üstüne koşar; fener kapalıysa çok yavaşlar!
+      const takipHiz = saldiri ? 7.8 : (fenerAcik ? 2.65 : 0.6);
       fig.y += takipHiz * dt;
       fig.x += (px - fig.x) * Math.min(1, dt * 2.2);
       const mes = Math.hypot(px - fig.x, py - fig.y);
@@ -495,6 +535,8 @@
     bob = 0;
     sars = 0;
     flasBit = 0;
+    kapiVurdu = false;
+    saldiri = false;
     uyariGosterildi = false;
     fig = { x: 2.0, y: 17.5, mod: 'on', gorunur: true };
     tus.ileri = tus.geri = tus.sol = tus.sag = false;

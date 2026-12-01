@@ -133,7 +133,9 @@ window.Ortak = (function () {
             ilkKomsuBildirildi = true;
             yay('ikinci-sekme', komsular.size + 1);
           }
+          return;
         }
+        yay('kanal', m);
       };
       const nabizAt = () => {
         if (!kanal) return;
@@ -155,6 +157,10 @@ window.Ortak = (function () {
         try { kanal.postMessage({ tip: 'kapandi', id: sekmeId }); } catch (err) { /* kapalı */ }
       });
     } catch (e) { /* desteklenmiyor */ }
+  }
+  function kanalYolla(tip, veri) {
+    if (!kanal) return;
+    try { kanal.postMessage({ tip, veri, id: sekmeId, t: Date.now() }); } catch (e) { /* kapalı */ }
   }
   function digerPencereler() {
     const n = Date.now();
@@ -508,6 +514,6 @@ window.Ortak = (function () {
   return {
     azalt, RENK, CSS_RENK, BAYER, depo, kayit, unut, kimlik, dinle, yay, javaHash, gerilim, olay,
     portreResmi, griOrnekle, atkinson, dikisResmi, kalem, muhur, onion, misafir, kameraHarita, kameraCiz, oluSayfa,
-    saatHilesiMi, silinenler, digerPencereler, sekmeId, vhsCiz,
+    saatHilesiMi, silinenler, digerPencereler, kanalYolla, sekmeId, vhsCiz,
   };
 })();

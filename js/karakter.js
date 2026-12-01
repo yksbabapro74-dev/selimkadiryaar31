@@ -359,8 +359,11 @@
           sayi = s;
           Ses.tik(0.6);
           Sn.titret(40);
-          if (sayi === 1) Ses.kayit('kumas1', { x: 0.7, z: 0.6, ses: 0.42 });
-          if (sayi === 2) Ses.kayit('kokla', { x: -0.2, z: 0.16, ses: 0.65 });
+          if (sayi === 1) Ses.kayit('kumas1', { x: 0.7, z: 0.6, ses: 0.48 });
+          if (sayi === 2) {
+            Ses.kayit('kokla', { x: -0.2, z: 0.16, ses: 0.72 });
+            setTimeout(() => Ses.kayit('sus', { x: 0.14, z: 0.14, ses: 0.82 }), 480);
+          }
         }
         await uyu(60);
       }
@@ -411,9 +414,20 @@
     if (gorunum === 'dondur') {
       await bekle(850);
       await yaz('Gözlerin kapalıyken böyle görünüyorsun.');
-      await bekle(2400);
+      await bekle(2100);
       await yaz('Bunu ilk kez görüyorsun.');
-      await bekle(2200);
+      await bekle(1200);
+      if (!azalt) {
+        // Donmuş kendi yüzün bakarken gözleri oyulup çenesi uzar!
+        suretGoster = true;
+        B.suretCiz(tuval);
+        Ses.kayit('omuz', { x: 0.18, z: 0.16, ses: 0.82 });
+        Ses.ters(0.45, 0.28);
+        if (window.CRT) window.CRT.bozulma(360, 1.15);
+        await uyu(460);
+        suretGoster = false;
+      }
+      await bekle(900);
       Y.dinlen(0);
     }
     gorunum = 'canli';
@@ -491,17 +505,23 @@
     }
     gulumsemeKes();
 
-    // Slayt 5: Suret / Alternate fotokopi bozulması
+    // Slayt 5: Suret / Alternate fotokopi bozulması + kısık fısıltı
     adimYaz(5);
     if (!azalt) {
       suretGoster = true;
       B.suretCiz(tuval);
-      Ses.ters(0.45, 0.25);
-      if (window.CRT) window.CRT.bozulma(320, 1.0);
-      await uyu(280);
+      Ses.ters(0.45, 0.28);
+      Ses.kayit('vur', { x: -0.2, z: 0.2, ses: 0.72 });
+      if (window.CRT) {
+        window.CRT.bozulma(380, 1.2);
+        window.CRT.anlik('yuz', 160);
+      }
+      await uyu(340);
       suretGoster = false;
       parazit = performance.now() + 280;
     }
+    const hedefAd = D.ad();
+    if (hedefAd) Ses.soyle(`${hedefAd}. arkana bakma.`, 0.5);
     await yaz('Biyometrik iz eşleşti (%98,4). Kaset geri sarılıyor.', { hiz: 0 });
     await bekle(1500);
     await Y.gec('inis', 1200, 700);

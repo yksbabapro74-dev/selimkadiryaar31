@@ -1,4 +1,4 @@
-// Düğüm 31 Giriş Terminali: karanlık CRT gözlem arayüzü, canlı osiloskop ve çevre telemetrisi.
+// Düğüm 31 Giriş Terminali: analog kaset deck, manuel frekans hizalama, canlı osiloskop ve hedef telemetrisi.
 (function () {
   'use strict';
   const O = window.Ortak, Ses = window.Ses, S = window.Sifre, D = window.Davet, Y = window.Yonetmen, V = window.Veri;
@@ -17,14 +17,32 @@
     return `${Math.round(sa / 24)} gün önce`;
   }
 
-  function saatGuncelle() {
-    const el = $('#m-saat-ust');
-    if (!el || $('#magaza').hidden) return;
+  // Canlı yerel düğüm günlüğü (en fazla 6 satır)
+  const logSatirlar = [];
+  function logEkle(metin, uyari) {
+    const ol = $('#m-canli-log');
+    if (!ol) return;
     const d = new Date(), iki = (n) => String(n).padStart(2, '0');
-    el.textContent = `${iki(d.getHours())}:${iki(d.getMinutes())}:${iki(d.getSeconds())}`;
+    const damga = `[${iki(d.getHours())}:${iki(d.getMinutes())}:${iki(d.getSeconds())}]`;
+    logSatirlar.push({ damga, metin, uyari: !!uyari });
+    while (logSatirlar.length > 6) logSatirlar.shift();
+    ol.textContent = '';
+    logSatirlar.forEach((x) => {
+      const li = document.createElement('li');
+      if (x.uyari) li.className = 'uyari';
+      li.textContent = `${x.damga} ${x.metin}`;
+      ol.appendChild(li);
+    });
   }
 
-  // Geri gelen, kaydın güncellendiğini görür.
+  function saatGuncelle() {
+    const el = $('#m-saat-ust'), kalan = $('#m-0412');
+    if ($('#magaza').hidden) return;
+    const d = new Date(), iki = (n) => String(n).padStart(2, '0');
+    if (el) el.textContent = `${iki(d.getHours())}:${iki(d.getMinutes())}:${iki(d.getSeconds())}`;
+    if (kalan && V && V.kalan0412) kalan.textContent = V.kalan0412();
+  }
+
   function gecmisiYaz() {
     const r = raporOku();
     const ad = D.ad();
@@ -37,9 +55,11 @@
     if (r) {
       $('#m-indirme').textContent = '1';
       $('#m-guncel').textContent = sureYaz(Date.now() - r.bitti);
-      $('#m-surum-no').textContent = 'derleme #31';
+      $('#m-surum-no').textContent = 'derleme #32';
       $('#m-surum-yazi').textContent = `${ad || 'yerel_oturum'} eklendi.`;
       $('#m-takipci').textContent = '1 bağlı';
+      const liste = $('#m-yorum-liste');
+      liste.textContent = '';
       const li = document.createElement('li');
       const ust = document.createElement('p');
       ust.className = 'm-yorum-ust';
@@ -47,7 +67,7 @@
       const yaz = document.createElement('p');
       yaz.textContent = r.kipirdadi ? 'çıkış menüsü yok.' : 'çıkış menüsü yok. kıpırdamadım. yine de yok.';
       li.append(ust, yaz);
-      $('#m-yorum-liste').appendChild(li);
+      liste.appendChild(li);
       $('#m-yorum-sayi').textContent = '(1)';
       $('#m-yorum-bos').hidden = true;
       $('#m-aciklama').textContent = 'kayıt tamamlandı. yeni bant izleri işlendi.';
@@ -59,30 +79,129 @@
 
   function sistemYaz() {
     const k = O.kimlik();
-    if ($('#m-os')) $('#m-os').textContent = k.os;
+    if ($('#m-os')) $('#m-os').textContent = `${k.os} · ${k.tarayici}`;
     if (V && V.d) {
       if ($('#m-konum')) $('#m-konum').textContent = V.konumKisa();
-      if ($('#m-hava')) {
-        $('#m-hava').textContent = V.d.sicaklik !== null && V.d.sicaklik !== undefined
-          ? `${V.d.sicaklik}°C · rüzgar ${V.d.ruzgar || 0} km/s`
-          : 'sensör yanıtı bekleniyor';
-      }
+      if ($('#m-hava')) $('#m-hava').textContent = V.havaOzet();
+      if ($('#m-ay')) $('#m-ay').textContent = `${V.d.ayAd} (%${V.d.ayYuzde})`;
       if ($('#m-gpu') && V.d.gpu) $('#m-gpu').textContent = V.d.gpu;
-      if ($('#m-hz') && V.d.hz) $('#m-hz').textContent = `${V.d.hz} Hz`;
+      if ($('#m-hz')) {
+        const parca = [];
+        if (V.d.hz) parca.push(`${V.d.hz} Hz`);
+        if (V.d.pil !== null) parca.push(`pil %${V.d.pil}${V.d.sarj ? ' AC' : ''}`);
+        $('#m-hz').textContent = parca.join(' · ') || '60 Hz';
+      }
     }
   }
 
-  // Canlı VHS sinyal monitörü + subliminal figür parlaması.
+  // ---------- analog frekans hizalama (88.0 - 108.0 MHz, ana taşıyıcı 93.1 MHz) ----------
+  let frekans = 89.6;
+  let sinyalKilit = false;
+  let gizli884 = false, gizli1041 = false, sonFrekSes = 0;
+
+  function sinyalYakinlik(f) {
+    return Math.max(0, 1 - Math.abs(f - 93.1) / 3.8);
+  }
+
+  function frekansGuncelle(yeniVal, sessiz) {
+    frekans = Math.round(yeniVal * 10) / 10;
+    const metin = `${frekans.toFixed(1)} MHz`;
+    if ($('#m-frek-deger')) $('#m-frek-deger').textContent = metin;
+    if ($('#m-frek-osd')) $('#m-frek-osd').textContent = metin;
+
+    const yakin = sinyalYakinlik(frekans);
+    const kilit = Math.abs(frekans - 93.1) <= 0.25;
+    const ledler = document.querySelectorAll('#m-led i');
+    const aktifSayi = Math.max(1, Math.round(yakin * ledler.length));
+    ledler.forEach((l, i) => {
+      l.className = '';
+      if (i < aktifSayi) l.className = kilit ? 'kilit' : (i >= 6 ? 'orta' : 'acik');
+    });
+
+    const mon = $('#m-monitor'), not = $('#m-tuner-not'), oyna = $('#m-oyna'), yazi = $('#m-kapak-yazi');
+    if (mon) mon.classList.toggle('kilitli', kilit);
+    if (oyna) oyna.classList.toggle('hazir', kilit);
+
+    if (!sessiz && performance.now() - sonFrekSes > 80) {
+      sonFrekSes = performance.now();
+      Ses.frekansSes(yakin);
+    }
+
+    if (kilit) {
+      if (!sinyalKilit) {
+        sinyalKilit = true;
+        if (window.CRT) window.CRT.bozulma(220, 0.7);
+        Ses.degauss(0.28);
+        logEkle('93.1 MHz ana taşıyıcı kilitlendi. Kaset oynatmaya hazır.', true);
+      }
+      if (not) {
+        not.textContent = 'TAŞIYICI KİLİTLENDİ (93.1 MHz) // BANT OKUMAYA HAZIR — KASETİ SÜR VE OYNAT';
+        not.className = 't-tuner-not kilit';
+      }
+      if (yazi && !$('#m-kapak-resim').dataset.degisti) {
+        yazi.textContent = '93.1 MHz KİLİTLİ — ERİŞİM ANAHTARI BEKLENİYOR';
+      }
+    } else if (Math.abs(frekans - 88.4) <= 0.2) {
+      sinyalKilit = false;
+      if (not) {
+        not.textContent = '88.4 MHz [SIZINTI] // "...1921 mektep fotoğrafı... arka sırada biri var... bakma..."';
+        not.className = 't-tuner-not';
+      }
+      if (!gizli884) {
+        gizli884 = true;
+        logEkle('88.4 MHz: 1921 okul arşivi ses sızıntısı yakalandı.');
+        Ses.fisilti(1.4);
+      }
+    } else if (Math.abs(frekans - 104.1) <= 0.2) {
+      sinyalKilit = false;
+      if (not) {
+        not.textContent = '104.1 MHz [HAYALET KANAL] // "04:12... kapı değil, ekranın arkası... /duydun"';
+        not.className = 't-tuner-not kilit';
+      }
+      if (!gizli1041) {
+        gizli1041 = true;
+        logEkle('104.1 MHz: 04:12 hayalet kanalı tespit edildi (/duydun).', true);
+        if (window.CRT) window.CRT.anlik('goz', 110);
+        Ses.vurus(0.5);
+      }
+    } else {
+      sinyalKilit = false;
+      if (not) {
+        not.textContent = yakin > 0.65
+          ? 'Taşıyıcı yakında... İnce ayar yap (93.1 MHz).'
+          : 'Bant gürültüsü yüksek. Gizli taşıyıcı sinyaller 88.4 · 93.1 · 104.1 MHz aralığında sızıyor.';
+        not.className = 't-tuner-not';
+      }
+    }
+  }
+
+  const slider = $('#m-frekans');
+  if (slider) {
+    slider.addEventListener('input', () => {
+      if (!Ses.acikMi() && depo.al('ses') !== '0') Ses.uyan();
+      frekansGuncelle(Number(slider.value) / 10, false);
+    });
+  }
+  const otokilit = $('#m-otokilit');
+  if (otokilit && slider) {
+    otokilit.addEventListener('click', () => {
+      Ses.uyan();
+      slider.value = '931';
+      frekansGuncelle(93.1, false);
+    });
+  }
+
+  // ---------- canlı CRT osiloskop ve kilitli siluet monitörü ----------
   function sinyalBaslat() {
     const t = $('#m-sinyal');
     if (!t) return;
     const c = t.getContext('2d');
     const W = t.width, H = t.height;
-    let fareHiz = 0, sonFare = null, subliminal = 0, sonrakiSub = performance.now() + 9000 + Math.random() * 5000, son = 0;
+    let fareHiz = 0, sonFare = null, subliminal = 0, sonrakiSub = performance.now() + 8500 + Math.random() * 5000, son = 0;
 
     addEventListener('pointermove', (e) => {
       if ($('#magaza').hidden) return;
-      if (sonFare) fareHiz = Math.min(1.8, fareHiz + Math.hypot(e.clientX - sonFare[0], e.clientY - sonFare[1]) * 0.015);
+      if (sonFare) fareHiz = Math.min(2.0, fareHiz + Math.hypot(e.clientX - sonFare[0], e.clientY - sonFare[1]) * 0.014);
       sonFare = [e.clientX, e.clientY];
     }, { passive: true });
 
@@ -90,48 +209,97 @@
       if ($('#magaza').hidden) return;
       requestAnimationFrame(kare);
       const n = performance.now();
-      if (z - son < (azalt ? 400 : 66)) return;
+      if (z - son < (azalt ? 420 : 62)) return;
       son = z;
-      fareHiz *= 0.85;
-      c.fillStyle = '#030504';
+      fareHiz *= 0.86;
+      const yakin = sinyalYakinlik(frekans);
+
+      c.fillStyle = '#020403';
       c.fillRect(0, 0, W, H);
 
-      // Arka plan manyetik kumlanma
+      // Hafif CRT ızgara çizgileri
+      c.strokeStyle = 'rgba(72, 108, 84, 0.14)';
+      c.lineWidth = 1;
+      for (let gx = 42; gx < W; gx += 42) {
+        c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H); c.stroke();
+      }
+      for (let gy = 39; gy < H; gy += 39) {
+        c.beginPath(); c.moveTo(0, gy); c.lineTo(W, gy); c.stroke();
+      }
+
+      // 93.1 MHz yaklaştıkça parazit içinden beliren uzun figür silueti
+      if (yakin > 0.35) {
+        const alfa = Math.min(0.88, (yakin - 0.35) * 1.25);
+        c.save();
+        c.globalAlpha = alfa;
+        const sallan = azalt ? 0 : Math.sin(z / 700) * 3;
+        c.fillStyle = '#070a08';
+        c.beginPath();
+        c.ellipse(W * 0.5 + sallan, H * 0.36, 22, 31, 0, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(W * 0.5 - 48 + sallan, H);
+        c.quadraticCurveTo(W * 0.5 - 42 + sallan, H * 0.52, W * 0.5 + sallan, H * 0.5);
+        c.quadraticCurveTo(W * 0.5 + 42 + sallan, H * 0.52, W * 0.5 + 48 + sallan, H);
+        c.closePath();
+        c.fill();
+        if (yakin > 0.72) {
+          c.fillStyle = sinyalKilit ? '#e0241a' : '#d8e4dc';
+          c.fillRect(Math.round(W * 0.5 - 8 + sallan), Math.round(H * 0.34), 3, 2);
+          c.fillRect(Math.round(W * 0.5 + 5 + sallan), Math.round(H * 0.34), 3, 2);
+        }
+        c.restore();
+      }
+
+      // Manyetik bant kumlanması (kilitlendikçe azalır)
       if (!azalt) {
-        for (let i = 0; i < 240; i++) {
-          const g = 18 + Math.floor(Math.random() * 44);
-          c.fillStyle = `rgb(${g},${g + 4},${g})`;
-          c.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2, 1);
+        const kumAdet = Math.round(320 - yakin * 180);
+        for (let i = 0; i < kumAdet; i++) {
+          const g = 18 + Math.floor(Math.random() * 58);
+          c.fillStyle = `rgb(${g},${g + 5},${g})`;
+          c.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 2.5, 1);
         }
       }
 
-      // Yatay iz çizgisi / osiloskop
-      c.strokeStyle = fareHiz > 0.45 ? '#e0241a' : '#8da393';
-      c.lineWidth = 1.2;
+      // Çift izli osiloskop: ana taşıyıcı + ikincil faz bozulması
+      const genlik = 7 + (1 - yakin) * 26 + fareHiz * 20;
+      c.strokeStyle = sinyalKilit || fareHiz > 0.55 ? '#e0241a' : '#83a88d';
+      c.lineWidth = 1.4;
       c.beginPath();
-      const genlik = 8 + fareHiz * 24;
       for (let x = 0; x < W; x += 3) {
-        const y = H * 0.5 + Math.sin(x * 0.05 + z * 0.008) * genlik * 0.5 + (Math.random() - 0.5) * genlik;
+        const nabiz = sinyalKilit ? Math.exp(-Math.pow(((x + z * 0.14) % 140) - 70, 2) / 90) * 26 : 0;
+        const y = H * 0.54 - nabiz + Math.sin(x * 0.045 + z * 0.009) * (genlik * 0.42) + (Math.random() - 0.5) * (genlik * 0.55);
         if (x === 0) c.moveTo(x, y);
         else c.lineTo(x, y);
       }
       c.stroke();
 
-      // Subliminal figür ve iki nokta göz (90 ms)
+      // İkincil kehribar faz izi
+      c.strokeStyle = 'rgba(212, 136, 23, 0.35)';
+      c.lineWidth = 1;
+      c.beginPath();
+      for (let x = 0; x < W; x += 5) {
+        const y = H * 0.54 + Math.cos(x * 0.03 - z * 0.006) * (6 + (1 - yakin) * 14);
+        if (x === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.stroke();
+
+      // Subliminal 95ms figür parlaması
       if (!azalt && n >= sonrakiSub) {
         subliminal = n + 95;
-        sonrakiSub = n + 9000 + Math.random() * 5000;
+        sonrakiSub = n + 8500 + Math.random() * 5500;
       }
       if (!azalt && n < subliminal) {
         c.fillStyle = 'rgba(0,0,0,0.88)';
         c.beginPath();
-        c.ellipse(W * 0.5, H * 0.42, 24, 34, 0, 0, Math.PI * 2);
+        c.ellipse(W * 0.5, H * 0.4, 28, 40, 0, 0, Math.PI * 2);
         c.fill();
-        c.fillRect(W * 0.5 - 38, H * 0.56, 76, H * 0.44);
+        c.fillRect(W * 0.5 - 46, H * 0.55, 92, H * 0.45);
         c.fillStyle = '#e0241a';
-        c.fillRect(Math.round(W * 0.5 - 9), Math.round(H * 0.39), 3, 2);
-        c.fillRect(Math.round(W * 0.5 + 6), Math.round(H * 0.39), 3, 2);
-        O.vhsCiz(c, W, H, 1.4);
+        c.fillRect(Math.round(W * 0.5 - 10), Math.round(H * 0.37), 3, 2);
+        c.fillRect(Math.round(W * 0.5 + 7), Math.round(H * 0.37), 3, 2);
+        O.vhsCiz(c, W, H, 1.5);
       }
     })(0);
   }
@@ -157,11 +325,11 @@
     $('#m-cikis').textContent = g > 0 ? `${g} gün` : 'açık';
   }
 
-  // Devam edene doğru düğmeler.
   function devamYaz() {
     const adim = depo.al('perde');
     const r = raporOku();
     const kutu = $('#m-devam');
+    kutu.textContent = '';
     if (!r && (!adim || adim === 'magaza')) return;
     const kapiDugme = (yazi, f) => {
       const b = document.createElement('button');
@@ -171,8 +339,8 @@
       b.addEventListener('click', f);
       kutu.appendChild(b);
     };
-    $('#m-oyna').textContent = r ? '[KAYDI BAŞTAN AL]' : '[KALDIĞIN YERDEN DEVAM ET]';
-    if (r) kapiDugme('[SONUNA DÖN]', () => anahtarla(() => gecis('final')));
+    $('#m-oyna').textContent = r ? '[KASETİ BAŞTAN OYNAT]' : '[KALDIĞIN YERDEN DEVAM ET]';
+    if (r) kapiDugme('[KANIT DOSYASINA DÖN]', () => anahtarla(() => gecis('final')));
     kutu.hidden = !r;
     if (r) {
       const a = document.createElement('a');
@@ -188,15 +356,16 @@
     return adim;
   }
 
-  // Sayfanın rengi gider.
   async function gecis(ad) {
     Ses.uyan();
-    Ses.can(87.31, 12, 0.5);
+    Ses.kasetTak();
+    Ses.can(87.31, 12, 0.45);
     Ses.derinlik(0.06);
+    if (window.CRT) window.CRT.bozulma(420, 1.0);
     const m = $('#magaza');
     m.classList.add('sonuyor');
     O.depo.yaz('gelis', String((kayit.gelis = kayit.gelis + 1)));
-    await Y.gec(ad, 3100, 900);
+    await Y.gec(ad, 2600, 800);
     m.classList.remove('sonuyor');
   }
 
@@ -217,11 +386,18 @@
     if (!m.trim()) return;
     if (S.dene(m)) {
       g.value = '';
-      $('#m-anahtar-cevap').textContent = 'Bunu sana kim verdi?';
+      $('#m-anahtar-cevap').textContent = 'Anahtar doğrulandı. Bunu sana kim verdi?';
+      logEkle('Erişim anahtarı kabul edildi. Sektörler çözülüyor…', true);
+      Ses.kasetTak();
       g.blur();
-      setTimeout(() => { if (bekleyen) bekleyen(); }, azalt ? 200 : 1300);
+      // Şifreli sektör önizlemelerini hemen çöz
+      S.resimleriKur($('#magaza'));
+      setTimeout(() => { if (bekleyen) bekleyen(); }, azalt ? 200 : 1400);
     } else {
       $('#m-anahtar-cevap').textContent = S.yanlisSoz(m);
+      logEkle('Geçersiz erişim anahtarı denemesi kaydedildi.', true);
+      Ses.parazit(0.16, 0.08);
+      if (window.CRT) window.CRT.bozulma(180, 0.7);
       g.value = '';
       g.focus();
     }
@@ -270,17 +446,6 @@
     });
   });
 
-  if ($('#m-ara-form')) {
-    $('#m-ara-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-    });
-  }
-  if ($('#m-giris')) {
-    $('#m-giris').addEventListener('click', (e) => {
-      e.currentTarget.textContent = 'oturum açık';
-      e.currentTarget.disabled = true;
-    });
-  }
   $('#kaydi-sil').addEventListener('click', () => {
     O.unut();
     try { sessionStorage.clear(); } catch (e) { /* gizli sekme */ }
@@ -288,7 +453,6 @@
     location.href = './';
   });
 
-  // Parolasız gelen burada kilitli kutu görür. Görsel parolayla açılır, açılınca kutu kendini onarır.
   document.querySelectorAll('#magaza img[data-resim]').forEach((im) => {
     im.addEventListener('load', () => {
       im.hidden = false;
@@ -299,14 +463,17 @@
     }, { once: true });
   });
 
-  // Sayfa bakmadığında değişir.
+  let sizintiKuruldu = false;
   function sizinti() {
+    if (sizintiKuruldu) return;
+    sizintiKuruldu = true;
     const kapak = $('#m-kapak-resim'), yazi = $('#m-kapak-yazi');
     const kapakDegis = () => {
       if ($('#magaza').hidden || kapak.dataset.degisti) return;
       kapak.dataset.degisti = '1';
       if (!S.anahtar()) {
-        if (yazi) yazi.textContent = 'SİNYAL ALGILANDI — ANAHTAR BEKLENİYOR';
+        if (yazi) yazi.textContent = 'SİNYAL ALGILANDI — 93.1 MHz ÜZERİNDEN ANAHTAR BEKLENİYOR';
+        logEkle('Sekme odağı döndü. Taşıyıcı hareketlendi.');
         return;
       }
       const yol = 'kamera/c10_uzak.jpg';
@@ -315,57 +482,76 @@
         kapak.src = u;
         kapak.hidden = false;
         kapak.alt = 'Gece, gözetleme kamerası görüntüsü. Apartman koridorunun dibinde biri duruyor.';
-        if (yazi) yazi.textContent = 'KASET #031 // ÖNİZLEME ÇÖZÜLDÜ';
+        if (yazi) yazi.textContent = 'KASET #031 // SEKTÖR 10 GÖRÜNTÜSÜ ÇÖZÜLDÜ';
       }).catch(() => {});
     };
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) kapakDegis();
     });
-    setTimeout(kapakDegis, 62000);
+    setTimeout(kapakDegis, 55000);
     setTimeout(() => {
-      if (!$('#magaza').hidden) $('#m-oynayan').textContent = 'AKTİF İZLEYİCİ: 2 (aynı düğüm)';
-    }, 28000);
+      if (!$('#magaza').hidden) {
+        $('#m-oynayan').textContent = 'AKTİF İZLEYİCİ: 2 (aynı düğüm)';
+        logEkle('Aynı düğümde ikinci izleyici bağlantısı saptandı.', true);
+      }
+    }, 24000);
     setTimeout(() => {
       if (!$('#magaza').hidden) sistemYaz();
-    }, 2500);
+    }, 2200);
 
     let indi = false, aciklamaDegisti = false;
     addEventListener('scroll', () => {
       if ($('#magaza').hidden || aciklamaDegisti) return;
-      if (scrollY > 300) indi = true;
+      if (scrollY > 260) indi = true;
       if (indi && scrollY < 80) {
         aciklamaDegisti = true;
-        $('#m-aciklama').textContent = 'Bu kayıt şu an bu sekmeyi ve bağlı kamerayı okuyor.';
+        $('#m-aciklama').textContent = 'Bu kayıt şu an bu sekmeyi ve donanım kimliğini okuyor.';
+        logEkle('Okuma yönü tersine döndü. Dosya başlığı güncellendi.');
       }
     }, { passive: true });
   }
 
   O.dinle('donanim', () => { if (!$('#magaza').hidden) sistemYaz(); });
-  O.dinle('cevre', () => { if (!$('#magaza').hidden) sistemYaz(); });
+  O.dinle('cevre', () => {
+    if (!$('#magaza').hidden) {
+      sistemYaz();
+      if (V && V.d.sehir) logEkle(`Çevre sensörü eşleşti: ${V.konumKisa()} (${V.havaOzet()}).`);
+    }
+  });
   O.dinle('ikinci-sekme', () => {
     if ($('#magaza').hidden) return;
     const el = $('#m-yaziyor');
     el.textContent = 'İkinci sekmeyi kapat.';
     el.hidden = false;
+    logEkle('Aynı tarayıcıda ikinci sekme açıldı.', true);
   });
-  O.dinle('sarj', () => {
+  O.dinle('sarj', (s) => {
     if ($('#magaza').hidden) return;
     const el = $('#m-yaziyor');
     el.textContent = 'Güç kaynağı değişti. Kayıt kesilmez.';
     el.hidden = false;
+    logEkle(s.takili ? 'Cihaz şarja takıldı.' : `Güç kesildi (pil %${s.yuzde}).`, true);
     setTimeout(() => { el.hidden = true; }, 4500);
   });
 
+  let saatZaman = 0;
   Y.kaydet('magaza', async () => {
     gecmisiYaz();
     cikisYaz();
     devamYaz();
     sistemYaz();
+    frekansGuncelle(frekans, true);
     yaziyorGoster();
     sizinti();
     sinyalBaslat();
     saatGuncelle();
-    setInterval(saatGuncelle, 1000);
+    clearInterval(saatZaman);
+    saatZaman = setInterval(saatGuncelle, 1000);
     $('#m-oynayan').textContent = 'AKTİF İZLEYİCİ: 1';
+    if (!logSatirlar.length) {
+      logEkle('KASET_031.BIN karantina önbelleği bağlandı.');
+      logEkle(`Hedef terminal: ${O.kimlik().os} / ${O.kimlik().ekran}.`);
+    }
+    if (window.CRT) window.CRT.acilis();
   });
 })();

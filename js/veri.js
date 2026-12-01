@@ -1,5 +1,5 @@
-// Çevre ve donanım istihbaratı: GPS veya özel izin istemez, yalnızca salt-okunur yerel ve ağ bilgisini toplar.
-// Toplanan hiçbir bilgi kendi sunucumuza gönderilmez; yalnızca ekrandaki metinlere yedirilir.
+// Çevre, astronomi ve donanım istihbaratı: GPS veya özel izin istemez, yalnızca salt-okunur yerel ve ağ bilgisini toplar.
+// Toplanan hiçbir bilgi kendi sunucumuza gönderilmez; yalnızca bu sekmedeki kayıt ve sahnelere yedirilir.
 window.Veri = (function () {
   'use strict';
   const O = window.Ortak;
@@ -41,6 +41,52 @@ window.Veri = (function () {
     }
   }
 
+  // Gerçek sinodik ay döngüsünden anlık ay evresi (yerel hesap, ağ gerekmez).
+  function ayEvresi() {
+    const SYN = 29.53058867;
+    const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const gun = ((Date.now() - ref) / 86400000) % SYN;
+    const yas = gun < 0 ? gun + SYN : gun;
+    const oran = yas / SYN;
+    const aydinlik = Math.round(((1 - Math.cos(oran * Math.PI * 2)) / 2) * 100);
+    const ad = oran < 0.06 || oran >= 0.94 ? 'Yeni Ay'
+      : oran < 0.22 ? 'Hilal'
+        : oran < 0.28 ? 'İlk Dördün'
+          : oran < 0.44 ? 'Şişkin Ay'
+            : oran < 0.56 ? 'Dolunay'
+              : oran < 0.72 ? 'Küçülen Ay'
+                : oran < 0.78 ? 'Son Dördün'
+                  : 'Eski Hilal';
+    return { ad, aydinlik };
+  }
+
+  // Bir sonraki 04:12'ye kalan gerçek süre.
+  function kalan0412() {
+    const simdi = new Date();
+    const hedef = new Date(simdi);
+    hedef.setHours(4, 12, 0, 0);
+    if (hedef <= simdi) hedef.setDate(hedef.getDate() + 1);
+    const sn = Math.max(0, Math.floor((hedef - simdi) / 1000));
+    const sa = String(Math.floor(sn / 3600)).padStart(2, '0');
+    const dk = String(Math.floor((sn % 3600) / 60)).padStart(2, '0');
+    const s = String(sn % 60).padStart(2, '0');
+    return `${sa}:${dk}:${s}`;
+  }
+
+  function havaMetni(kod) {
+    if (kod === null || kod === undefined) return '';
+    if (kod === 0) return 'açık';
+    if (kod <= 3) return 'bulutlu';
+    if (kod === 45 || kod === 48) return 'sisli';
+    if ((kod >= 51 && kod <= 67) || (kod >= 80 && kod <= 82)) return 'yağışlı';
+    if (kod >= 71 && kod <= 86) return 'karlı';
+    if (kod >= 95) return 'fırtınalı';
+    return 'kapalı';
+  }
+
+  const ay = ayEvresi();
+  const bag = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+
   const d = {
     hazir: false,
     sehir: tzTahmin(),
@@ -51,18 +97,24 @@ window.Veri = (function () {
     lat: null,
     lon: null,
     sicaklik: null,
+    hissedilen: null,
+    nem: null,
+    bulut: null,
     kod: null,
     ruzgar: null,
     gece: null,
+    ayAd: ay.ad,
+    ayYuzde: ay.aydinlik,
     gpu: gpuOku(),
     cekirdek: navigator.hardwareConcurrency || null,
     bellek: navigator.deviceMemory || null,
+    baglanti: bag && bag.effectiveType ? String(bag.effectiveType).toUpperCase() : '',
     hz: null,
     pil: null,
     sarj: null,
   };
 
-  // İlk 30 kare üzerinden ekran yenileme hızını tahmin et.
+  // İlk 28 kare üzerinden ekran yenileme hızını tahmin et.
   (function hzOlc() {
     if (O.azalt || !window.requestAnimationFrame) return;
     const ornek = [];
@@ -91,6 +143,7 @@ window.Veri = (function () {
     navigator.getBattery().then((b) => {
       d.pil = Math.round(b.level * 100);
       d.sarj = !!b.charging;
+      yay('donanim', d);
       b.addEventListener('chargingchange', () => {
         d.pil = Math.round(b.level * 100);
         d.sarj = !!b.charging;
@@ -159,11 +212,14 @@ window.Veri = (function () {
 
       if (d.lat !== null && d.lon !== null) {
         const hava = await jsonAl(
-          `https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lon}&current=temperature_2m,weather_code,wind_speed_10m,is_day`,
+          `https://api.open-meteo.com/v1/forecast?latitude=${d.lat}&longitude=${d.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,weather_code,wind_speed_10m,is_day`,
           2600
         );
         if (hava && hava.current) {
           d.sicaklik = Math.round(hava.current.temperature_2m);
+          d.hissedilen = typeof hava.current.apparent_temperature === 'number' ? Math.round(hava.current.apparent_temperature) : null;
+          d.nem = typeof hava.current.relative_humidity_2m === 'number' ? Math.round(hava.current.relative_humidity_2m) : null;
+          d.bulut = typeof hava.current.cloud_cover === 'number' ? Math.round(hava.current.cloud_cover) : null;
           d.kod = hava.current.weather_code;
           d.ruzgar = Math.round(hava.current.wind_speed_10m);
           d.gece = hava.current.is_day === 0;
@@ -175,7 +231,8 @@ window.Veri = (function () {
     try {
       sessionStorage.setItem('kadim.cevre', JSON.stringify({
         sehir: d.sehir, bolge: d.bolge, ulke: d.ulke, hat: d.hat, ipMaske: d.ipMaske,
-        lat: d.lat, lon: d.lon, sicaklik: d.sicaklik, kod: d.kod, ruzgar: d.ruzgar, gece: d.gece,
+        lat: d.lat, lon: d.lon, sicaklik: d.sicaklik, hissedilen: d.hissedilen,
+        nem: d.nem, bulut: d.bulut, kod: d.kod, ruzgar: d.ruzgar, gece: d.gece,
       }));
     } catch (e) { /* gizli sekme */ }
     yay('cevre', d);
@@ -190,10 +247,21 @@ window.Veri = (function () {
     return parca.join(' · ') || 'Yerel düğüm';
   }
 
+  function havaOzet() {
+    if (d.sicaklik === null || d.sicaklik === undefined) return `${d.ayAd} (%${d.ayYuzde})`;
+    const durum = havaMetni(d.kod);
+    const ek = [];
+    ek.push(`${d.sicaklik}°C`);
+    if (durum) ek.push(durum);
+    if (d.ruzgar !== null) ek.push(`${d.ruzgar} km/s`);
+    if (d.nem !== null) ek.push(`nem %${d.nem}`);
+    return ek.join(' · ');
+  }
+
   function disarisiSoz() {
     const sehir = d.sehir || 'Bölgen';
     if (d.sicaklik === null) {
-      return `Yerel düğüm: ${konumKisa()}. Hat açık, gecikme düşük.`;
+      return `Yerel düğüm: ${konumKisa()}. ${d.ayAd} (%${d.ayYuzde}). Hat açık, gecikme düşük.`;
     }
     const k = d.kod;
     if ((k >= 51 && k <= 82) || (k >= 61 && k <= 67)) {
@@ -205,10 +273,23 @@ window.Veri = (function () {
     if (d.ruzgar !== null && d.ruzgar >= 18) {
       return `${sehir} ${d.sicaklik}°C, rüzgar ${d.ruzgar} km/s. Perde rüzgardan kıpırdamadı.`;
     }
-    return `${sehir} şu an ${d.sicaklik}°C. Sokak sessiz. İçerinin ışığı dışarıdan seçiliyor.`;
+    if (d.bulut !== null && d.bulut >= 75) {
+      return `${sehir} şu an ${d.sicaklik}°C, bulut örtüsü %${d.bulut}. Sokak karanlık. Ekranın ışığı camdan seçiliyor.`;
+    }
+    return `${sehir} şu an ${d.sicaklik}°C (${d.ayAd}). Sokak sessiz. İçerinin ışığı dışarıdan seçiliyor.`;
+  }
+
+  function tehditSatiri() {
+    const parca = [];
+    if (d.sehir) parca.push(`KONUM: ${d.sehir.toUpperCase()}`);
+    if (d.sicaklik !== null) parca.push(`DIŞ: ${d.sicaklik}°C`);
+    if (d.hz) parca.push(`TARAMA: ${d.hz}Hz`);
+    if (d.pil !== null) parca.push(`PİL: %${d.pil}${d.sarj ? ' (AC)' : ''}`);
+    parca.push(`04:12'YE: ${kalan0412()}`);
+    return parca.join(' // ');
   }
 
   baslat();
 
-  return { d, baslat, konumKisa, disarisiSoz };
+  return { d, baslat, konumKisa, havaOzet, disarisiSoz, tehditSatiri, kalan0412, ayEvresi };
 })();

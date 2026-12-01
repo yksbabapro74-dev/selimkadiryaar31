@@ -1,4 +1,5 @@
-// Kalibrasyon: adın, kulaklığın, yüzün, gülümseme yasağı ve suret eşleşmesi.
+// Perde 1 — Klinik Biyometrik Tanımlama Kaseti (Rahatsız Edici / Mandela Catalogue tonu).
+// 5 slayt: kimlik, 3B akustik testi, anatomik sapma + kapı sorgusu, canlı yüz taraması, suret eşleşmesi.
 (function () {
   'use strict';
   const O = window.Ortak, Ses = window.Ses, B = window.Bakis, D = window.Davet, Y = window.Yonetmen, Sn = window.Sensor, V = window.Veri;
@@ -6,13 +7,39 @@
   const $ = (s) => document.querySelector(s);
   const tuval = $('#k-tuval'), c = tuval.getContext('2d', { willReadFrequently: true });
   const W = tuval.width, H = tuval.height;
-  const yaziEl = $('#k-yazi'), isEl = $('#k-is'), osdEl = $('#k-osd'), adimEl = $('#k-adim'), oranKutu = $('#k-oran-kutu');
+  const yaziEl = $('#k-yazi'), isEl = $('#k-is'), osdEl = $('#k-osd'), adimEl = $('#k-adim');
+  const slaytKod = $('#k-slayt-kod'), oranKutu = $('#k-oran-kutu'), oranNot = $('#k-oran-not');
+  const vuKutu = $('#k-vu'), vuEtiket = $('#k-vu-etiket'), vuSol = $('#k-vu-sol'), vuSag = $('#k-vu-sag');
+
+  const ORAN_SOZ = {
+    1: 'oran: taranıyor',
+    2: 'kırpma aralığı: 0 sn',
+    3: 'gülümseme: SAHTE',
+    4: 'boyun açısı: +18°',
+    5: 'EŞLEŞME: %98,4',
+  };
+  const SLAYT_AD = {
+    1: 'SLAYT 01 // KİMLİK KAYDI',
+    2: 'SLAYT 02 // ÇİFT KANALLI AKUSTİK TESTİ',
+    3: 'SLAYT 03 // ANATOMİK SAPMA VE ODA BEYANI',
+    4: 'SLAYT 04 // CANLI BİYOMETRİK TARAMA',
+    5: 'SLAYT 05 // SURET DOĞRULAMASI',
+  };
   const adimYaz = (n) => {
-    adimEl.textContent = `${n}/4`;
+    if (adimEl) adimEl.textContent = `${n}/5`;
+    if (slaytKod) slaytKod.textContent = SLAYT_AD[n] || '';
     if (oranKutu) oranKutu.dataset.asama = String(n);
+    if (oranNot) oranNot.textContent = ORAN_SOZ[n] || '';
   };
 
   let gorunum = 'cizim', dongude = false, noktalar = false, donuk = null, parazit = 0, suretGoster = false;
+  let fareN = { x: 0.5, y: 0.5 };
+  addEventListener('pointermove', (e) => {
+    if ($('#karakter').hidden) return;
+    fareN.x = e.clientX / Math.max(1, innerWidth);
+    fareN.y = e.clientY / Math.max(1, innerHeight);
+  }, { passive: true });
+
   const yaz = (m, s) => Y.daktilo(yaziEl, m, s);
   const uyu = Y.uyu, bekle = Y.bekle;
 
@@ -33,7 +60,6 @@
       });
     });
   }
-  // Koşul doğru olana ya da süre bitene kadar. Kamera kapanırsa da çıkar.
   async function kosul(f, ms) {
     const bas = performance.now();
     while (performance.now() - bas < ms) {
@@ -46,32 +72,36 @@
 
   // ---------- önizleme ----------
   function cizimYuz(z) {
-    // Yüzü olmayan bir kafa. Kameran kapalı: seni böyle çizdik.
     const g = c.createImageData(W, H), px = new Uint32Array(g.data.buffer);
     const gri = new Float32Array(W * H);
-    const cx = W / 2 + (azalt ? 0 : Math.sin(z / 2600) * 1.2), cy = H * 0.5;
+    const cx = W / 2 + (azalt ? 0 : Math.sin(z / 2600) * 1.4), cy = H * 0.48;
     for (let y = 0, i = 0; y < H; y++) {
       for (let x = 0; x < W; x++, i++) {
-        const dx = (x - cx) / 44, dy = (y - cy) / 58, q = dx * dx + dy * dy;
-        let v = 16 + Math.random() * 8;
-        if (q < 1) v = 150 - q * 110 + Math.random() * 8;
-        const om = Math.abs(x - cx) < 44 + (y - 152) * 2.4 && y > 152;
-        if (om) v = 44 - (y - 152) * 0.6;
+        const dx = (x - cx) / 46, dy = (y - cy) / 62, q = dx * dx + dy * dy;
+        let v = 14 + Math.random() * 8;
+        if (q < 1) v = 152 - q * 112 + Math.random() * 8;
+        const om = Math.abs(x - cx) < 46 + (y - 162) * 2.5 && y > 162;
+        if (om) v = 42 - (y - 162) * 0.6;
         gri[i] = v;
       }
     }
-    O.atkinson(gri, W, H, null, px, 0xffb4b4b4, 0xff000000);
+    O.atkinson(gri, W, H, null, px, 0xffbac8cc, 0xff05090b);
     c.putImageData(g, 0, 0);
-    if (Date.now() % 7000 < 900) return;
+    // Gözler imleci sessizce izler; hiç kırpmaz.
+    const gx = Math.round((fareN.x - 0.5) * 6);
+    const gy = Math.round((fareN.y - 0.5) * 4);
     c.fillStyle = '#000';
-    c.fillRect(Math.round(cx - 14), Math.round(cy - 5), 5, 2);
-    c.fillRect(Math.round(cx + 10), Math.round(cy - 5), 5, 2);
+    c.fillRect(Math.round(cx - 17), Math.round(cy - 7), 8, 4);
+    c.fillRect(Math.round(cx + 9), Math.round(cy - 7), 8, 4);
+    c.fillStyle = '#e8f4f6';
+    c.fillRect(Math.round(cx - 14 + gx * 0.4), Math.round(cy - 6 + gy * 0.4), 2, 2);
+    c.fillRect(Math.round(cx + 12 + gx * 0.4), Math.round(cy - 6 + gy * 0.4), 2, 2);
   }
   function kareCiz(z) {
     if (suretGoster) return;
     if (parazit > performance.now()) {
       const g = c.createImageData(W, H), px = new Uint32Array(g.data.buffer);
-      for (let i = 0; i < px.length; i++) px[i] = Math.random() < 0.5 ? 0xff000000 : 0xff555555;
+      for (let i = 0; i < px.length; i++) px[i] = Math.random() < 0.5 ? 0xff000000 : 0xff5a6a6e;
       c.putImageData(g, 0, 0);
       return;
     }
@@ -113,18 +143,18 @@
       if ($('#karakter').hidden) return;
       const d = B.d;
       const konum = V ? V.konumKisa() : '';
-      const satirlar = !B.acikMi() ? ['kamera: kapalı', 'yüz: çizilecek']
-        : d.model !== 'hazir' ? ['kamera: açık', d.model === 'hata' ? 'yüz: okunamıyor' : 'yüz: yükleniyor…']
+      const satirlar = !B.acikMi() ? ['KAMERA: KAPALI', 'MODEL: SENTETİK SURET']
+        : d.model !== 'hazir' ? ['KAMERA: AÇIK', d.model === 'hata' ? 'YÜZ: OKUNAMIYOR' : 'BİYOMETRİ YÜKLENİYOR…']
           : [
-            `kişi: ${d.yuzSayi}`,
-            `yüz: ${d.yuzVar ? 'bulundu' : 'aranıyor'}`,
-            `göz: ${d.yuzVar ? (d.gozKapali ? 'kapalı' : 'açık') : '-'}`,
-            `kırpma: ${d.kirpma}`,
-            `ifade: ${d.gulumseme > 0.35 ? 'gülüyor' : 'sabit'}`,
-            `ışık: %${Math.round(d.isik * 100)}`,
+            `KİŞİ: ${d.yuzSayi}`,
+            `YÜZ: ${d.yuzVar ? 'KİLİTLİ' : 'ARANIYOR'}`,
+            `GÖZ: ${d.yuzVar ? (d.gozKapali ? 'KAPALI' : 'AÇIK') : '-'}`,
+            `KIRPMA: ${d.kirpma}`,
+            `İFADE: ${d.gulumseme > 0.35 ? 'SAPMA (GÜLÜYOR)' : 'SABİT'}`,
+            `ODA IŞIĞI: %${Math.round(d.isik * 100)}`,
           ];
-      if (konum) satirlar.push(konum);
-      osdEl.innerHTML = '';
+      if (konum) satirlar.push(konum.toUpperCase());
+      osdEl.textContent = '';
       satirlar.forEach((s) => {
         const li = document.createElement('li');
         li.textContent = s;
@@ -134,19 +164,19 @@
     })();
   }
 
-  // ---------- adımlar ----------
+  // ---------- slayt 1: kimlik ----------
   async function adAdimi() {
     adimYaz(1);
     const davetli = D.ad();
     if (davetli && D.var()) {
       $('#k-ad').textContent = davetli;
-      await yaz(`Adın ${davetli}.`);
+      await yaz(`Kayıttaki adın ${davetli}.`);
       await bekle(900);
-      await yaz(`Adın ${davetli}. Düzenlenemez.`, { hiz: 0 });
-      await dugmeler([{ yazi: 'devam', deger: 1 }]);
+      await yaz(`Kayıttaki adın ${davetli}. Değiştirilemez.`, { hiz: 0 });
+      await dugmeler([{ yazi: '[DEVAM ET]', deger: 1 }]);
       return;
     }
-    await yaz('Adın.');
+    await yaz('Denek kimliği. Adını gir.');
     const f = document.createElement('form');
     f.className = 'k-form';
     f.autocomplete = 'off';
@@ -161,7 +191,7 @@
     const b = document.createElement('button');
     b.type = 'submit';
     b.className = 'k-dugme';
-    b.textContent = 'tamam';
+    b.textContent = 'KAYDET';
     f.append(g, b);
     isEl.textContent = '';
     isEl.appendChild(f);
@@ -181,13 +211,21 @@
     $('#k-ad').textContent = kayit.ad || O.misafir();
   }
 
+  // ---------- slayt 2: çift kanallı akustik testi ----------
+  function vuYak(sol, sag, etiket) {
+    if (!vuKutu) return;
+    vuKutu.hidden = false;
+    if (vuEtiket) vuEtiket.textContent = etiket || '';
+    if (vuSol) vuSol.classList.toggle('aktif', !!sol);
+    if (vuSag) vuSag.classList.toggle('aktif', !!sag);
+  }
   async function sesAdimi() {
     adimYaz(2);
-    await yaz('Bu oyun sesle daha kötü. Kulaklığın var mı?');
+    await yaz('Bu kaset çift kanallı (3B) sesle çalışır. Kulaklığın takılı mı?');
     const s = await dugmeler([
-      { yazi: 'taktım', deger: 'kulaklik' },
-      { yazi: 'kulaklık yok', deger: 'hoparlor', ikincil: true },
-      { yazi: 'sessiz oynayacağım', deger: 'sessiz', ikincil: true },
+      { yazi: '[KULAKLIK TAKILI]', deger: 'kulaklik' },
+      { yazi: '[HOPARLÖR]', deger: 'hoparlor', ikincil: true },
+      { yazi: '[SESSİZ DEVAM ET]', deger: 'sessiz', ikincil: true },
     ]);
     depo.yaz('kulaklik', s === 'kulaklik' ? '1' : '0');
     if (s === 'sessiz') {
@@ -196,36 +234,79 @@
     }
     Ses.uyan();
     if (s !== 'kulaklik') return;
-    await yaz('Sol.', { hiz: 0 });
+    await yaz('Sol kanal.', { hiz: 0 });
+    vuYak(true, false, 'SOL KANAL // -1.5m');
     Ses.adimlar(-1.5, 0.05, 0.42, 1);
-    await bekle(1500);
-    await yaz('Sağ.', { hiz: 0 });
+    await bekle(1400);
+    await yaz('Sağ kanal.', { hiz: 0 });
+    vuYak(false, true, 'SAĞ KANAL // +1.5m');
     Ses.adimlar(1.5, 0.05, 0.42, 1);
-    await bekle(1500);
+    await bekle(1400);
     await yaz('Arkan.', { hiz: 0 });
-    Ses.adimlar(0.1, 1.6, 0.42, 2);
-    await bekle(2300);
-    await yaz('Duydun. Çıkarma.', { hiz: 0 });
-    await bekle(1500);
+    vuYak(true, true, 'ARKA ALAN // +1.6m');
+    Ses.adimlar(0.1, 1.6, 0.44, 2);
+    await bekle(2100);
+    vuYak(false, false, 'TEST TAMAMLANDI');
+    await yaz('Duydun. Kulaklığı çıkarma.', { hiz: 0 });
+    await bekle(1400);
     // Test bitti. Bu ses testte yoktu.
-    Ses.kayit('yutkun', { x: 0.16, z: 0.2, ses: 0.34 });
+    vuYak(false, true, 'TANIMSIZ SES // +0.2m');
+    Ses.kayit('yutkun', { x: 0.16, z: 0.2, ses: 0.36 });
+    if (window.CRT) window.CRT.bozulma(160, 0.5);
+    await bekle(1400);
+    if (vuKutu) vuKutu.hidden = true;
+  }
+
+  // ---------- slayt 3: anatomik sapma ve psikolojik oda beyanı ----------
+  async function sorguAdimi() {
+    adimYaz(3);
+    if (V) {
+      await yaz(V.disarisiSoz());
+      await bekle(1800);
+    }
+    await yaz('Bulunduğun odanın kapısı şu an kapalı mı?');
+    const kapi = await dugmeler([
+      { yazi: '[KAPALI]', deger: 'kapali' },
+      { yazi: '[AÇIK]', deger: 'acik', ikincil: true },
+      { yazi: '[ARKAMDA KAPI YOK]', deger: 'yok', ikincil: true },
+    ]);
+    depo.yaz('kapi_durum', kapi);
+    const kapiEtiket = { kapali: 'kapalı (beyan)', acik: 'açık (beyan)', yok: 'kapı yok (beyan)' }[kapi] || 'belirsiz';
+    if ($('#k-kapi-bilgi')) $('#k-kapi-bilgi').textContent = kapiEtiket;
+    const cevap1 = kapi === 'kapali'
+      ? 'Kilitli olduğundan emin misin? Not edildi.'
+      : kapi === 'acik'
+        ? 'Kapatmak için arkana dönme. Not edildi.'
+        : 'Duvarların arkası her zaman boş değildir. Not edildi.';
+    await yaz(cevap1);
+    await bekle(1500);
+
+    await yaz('Gece yan odadan tanıdık bir ses adını fısıldarsa cevap verir misin?');
+    const sesCevap = await dugmeler([
+      { yazi: '[HAYIR]', deger: 'hayir' },
+      { yazi: '[EVET]', deger: 'evet', ikincil: true },
+    ]);
+    depo.yaz('ses_beyan', sesCevap);
+    await yaz(sesCevap === 'evet' ? 'Yanlış cevap. Protokol II ihlali kaydedildi.' : 'Herkes önce hayır der.');
+    if (sesCevap === 'evet') {
+      Ses.parazit(0.24, 0.11);
+      if (window.CRT) window.CRT.bozulma(220, 0.7);
+    }
     await bekle(1400);
   }
 
+  // ---------- slayt 4: canlı biyometrik kamera taraması ----------
   async function kameraAdimi() {
-    adimYaz(3);
-    await yaz('Yüz taraması.');
+    adimYaz(4);
+    await yaz('Biyometrik yüz taraması.');
     const not = document.createElement('p');
     isEl.textContent = '';
     not.className = 'k-acik-not';
-    const izin = (async () => {
-      const k = await dugmeler([
-        { yazi: 'kamerayı aç', deger: 'evet' },
-        { yazi: 'kamerasız devam et', deger: 'hayir', ikincil: true },
-      ]);
-      return k;
-    })();
-    not.textContent = 'Bu adım kameranı kullanır. Görüntü yalnızca bu sekmede işlenir; kaydedilmez, hiçbir yere gönderilmez. Reddedersen oyun aynen sürer, açtıysan her an kapatabilirsin.';
+    const izin = (async () => dugmeler([
+      { yazi: '[KAMERAYI AÇ]', deger: 'evet' },
+      { yazi: '[KAMERASIZ DEVAM ET]', deger: 'hayir', ikincil: true },
+    ]))();
+    not.textContent = 'Bu adım kameranı kullanır. Görüntü yalnızca bu sekmenin belleğinde işlenir; kaydedilmez ve hiçbir sunucuya gönderilmez. Reddedersen oyun aynen sürer; açtıysan sol alttan tek dokunuşla kapatabilirsin.';
     isEl.prepend(not);
     const k = await izin;
     if (k !== 'evet') {
@@ -247,7 +328,6 @@
     await yaz('Göremiyorum. Ekrana yaklaş, yüzün aydınlansın.', { hiz: 0 });
     return kosul(() => B.d.yuzVar, 9000);
   }
-  // Komutu gerçekten yapıyor mu: yaptığını görür, görmediyse sessizce geçer.
   async function komut(m, f, ms) {
     await yaz(m, { hiz: 0 });
     const ok = await kosul(f, ms || 7000);
@@ -257,7 +337,7 @@
   }
   async function gozKapat() {
     await yaz('Gözlerini kapat.', { hiz: 0 });
-    await bekle(1400);
+    await bekle(1300);
     await yaz('Üç saniye. Açma. Sesle sayacağım.', { hiz: 0 });
     const kapandi = await kosul(() => B.d.gozKapali, 9000);
     if (!kapandi) return false;
@@ -279,9 +359,8 @@
           sayi = s;
           Ses.tik(0.6);
           Sn.titret(40);
-          // Gözün kapalıyken duyduğun şeyler.
-          if (sayi === 1) Ses.kayit('kumas1', { x: 0.7, z: 0.6, ses: 0.4 });
-          if (sayi === 2) Ses.kayit('kokla', { x: -0.2, z: 0.16, ses: 0.62 });
+          if (sayi === 1) Ses.kayit('kumas1', { x: 0.7, z: 0.6, ses: 0.42 });
+          if (sayi === 2) Ses.kayit('kokla', { x: -0.2, z: 0.16, ses: 0.65 });
         }
         await uyu(60);
       }
@@ -293,7 +372,6 @@
       }
     }
     Ses.cinlama(0);
-    // Açtığında artık ekranda canlı görüntü yok.
     donuk = B.ozel.kapaliGoz ? B.ozel.kapaliGoz.tuval : null;
     if (donuk) gorunum = 'dondur';
     yaziEl.textContent = '';
@@ -304,68 +382,63 @@
     return true;
   }
   async function tarama() {
-    adimYaz(4);
     const bulundu = await yuzBekle();
     if (!B.acikMi()) return cizim();
     if (!bulundu) {
       await yaz('Yüzünü okuyamadım. Olsun. Görüntü yeter.', { hiz: 0 });
-      await bekle(1800);
+      await bekle(1700);
       return;
     }
     noktalar = true;
     await yaz('Buldum.', { hiz: 0 });
-    await bekle(1100);
+    await bekle(1000);
     await komut('Başını sağa çevir.', () => B.d.yaw > 0.3);
     await komut('Sola.', () => B.d.yaw < -0.3);
-    await komut('Bana bak.', () => B.d.bakiyor && Math.abs(B.d.yaw) < 0.25);
+    await komut('Doğrudan lense bak.', () => B.d.bakiyor && Math.abs(B.d.yaw) < 0.25);
     if (B.d.yuzSayi >= 2) {
       await yaz('Yanındaki kim? Neyse. Biriniz yeter.', { hiz: 0 });
       await bekle(1800);
     }
     const kapatti = await gozKapat();
     if (!B.acikMi()) return cizim();
-    if (!kapatti) {
-      // Kapatmadı. Ama herkes kırpar.
-      if (B.ozel.kapaliGoz) {
-        donuk = B.ozel.kapaliGoz.tuval;
-        gorunum = 'dondur';
-        noktalar = false;
-        await yaz('Kapatmadın. Ama kırptın.', { hiz: 0 });
-        await bekle(2400);
-      }
+    if (!kapatti && B.ozel.kapaliGoz) {
+      donuk = B.ozel.kapaliGoz.tuval;
+      gorunum = 'dondur';
+      noktalar = false;
+      await yaz('Kapatmadın. Ama kırptın.', { hiz: 0 });
+      await bekle(2300);
     }
     if (gorunum === 'dondur') {
-      await bekle(900);
+      await bekle(850);
       await yaz('Gözlerin kapalıyken böyle görünüyorsun.');
-      await bekle(2600);
-      await yaz('Bunu ilk kez görüyorsun.');
       await bekle(2400);
+      await yaz('Bunu ilk kez görüyorsun.');
+      await bekle(2200);
       Y.dinlen(0);
     }
     gorunum = 'canli';
     noktalar = false;
-    parazit = performance.now() + 500;
-    Ses.parazit(0.45, 0.1);
-    // Odayı karart: gerçekten kapatırsa görür.
-    await yaz('Son bir şey. Işığı kapat.', { hiz: 0 });
+    parazit = performance.now() + 480;
+    Ses.parazit(0.42, 0.1);
+    await yaz('Son bir şey. Odanın ışığını kapat.', { hiz: 0 });
     const once = B.d.isik;
-    const karardi = await kosul(() => B.d.isik < 0.12 || once - B.d.isik > 0.12, 9000);
+    const karardi = await kosul(() => B.d.isik < 0.12 || once - B.d.isik > 0.12, 8500);
     await yaz(karardi ? 'Teşekkürler.' : 'Kapatmadın. Sorun değil. Burası zaten aydınlanmıyor.', { hiz: 0 });
-    await bekle(1800);
+    await bekle(1700);
   }
   async function cizim() {
     gorunum = 'cizim';
-    adimYaz(4);
     parazit = performance.now() + 300;
-    await yaz('Peki. Seni çizeriz.');
-    await bekle(2600);
-    await yaz('Benzedi mi? Fark etmez.');
+    await yaz('Yüz vermedin. Öyleyse seni biz çizeriz.');
+    await bekle(2400);
+    await yaz('Benzedi mi? Fark etmez. Gözler zaten seni izliyor.');
     await bekle(1900);
   }
 
-  // Cesaret kaydırıcısı: yukarı çekilir, kendi iner.
+  // Sinyal eşiği kaydırıcısı: yukarı çekilir, kendi aşağı düşer.
   (function () {
     const g = $('#k-cesaret');
+    if (!g) return;
     let z = 0, taban = 3;
     const in_ = () => {
       clearInterval(z);
@@ -385,24 +458,30 @@
   Y.kaydet('karakter', async () => {
     gorunum = 'cizim';
     suretGoster = false;
+    if (vuKutu) vuKutu.hidden = true;
     $('#k-ad').textContent = D.ad() || '—';
+    const yerYaz = () => { if ($('#k-yer')) $('#k-yer').textContent = (V && V.konumKisa()) || 'yerel'; };
+    yerYaz();
+    O.dinle('cevre', yerYaz);
+    if ($('#k-kapi-bilgi')) $('#k-kapi-bilgi').textContent = 'belirsiz';
     isEl.textContent = '';
     yaziEl.textContent = '';
     dongu();
+
     const gulumsemeKes = B.dinle('gulumsedi', () => {
       if ($('#karakter').hidden || suretGoster) return;
-      parazit = performance.now() + 320;
-      Ses.parazit(0.3, 0.14);
+      parazit = performance.now() + 340;
+      Ses.parazit(0.32, 0.15);
+      if (window.CRT) window.CRT.bozulma(260, 0.8);
       yaziEl.textContent = 'Gülüyorsun. Kayıtta komik bir şey yok.';
     });
+
     Y.gerilim(0.08);
     await adAdimi();
     await sesAdimi();
-    if (V) {
-      await yaz(V.disarisiSoz());
-      await bekle(1900);
-    }
     Y.gerilim(0.14);
+    await sorguAdimi();
+    Y.gerilim(0.2);
     const acildi = await kameraAdimi();
     if (acildi) {
       gorunum = 'canli';
@@ -411,16 +490,20 @@
       await cizim();
     }
     gulumsemeKes();
+
+    // Slayt 5: Suret / Alternate fotokopi bozulması
+    adimYaz(5);
     if (!azalt) {
       suretGoster = true;
       B.suretCiz(tuval);
-      Ses.ters(0.35, 0.22);
-      await uyu(190);
+      Ses.ters(0.45, 0.25);
+      if (window.CRT) window.CRT.bozulma(320, 1.0);
+      await uyu(280);
       suretGoster = false;
-      parazit = performance.now() + 260;
+      parazit = performance.now() + 280;
     }
-    await yaz('Kayıt eşleşti. Bant sarılıyor.', { hiz: 0 });
+    await yaz('Biyometrik iz eşleşti (%98,4). Kaset geri sarılıyor.', { hiz: 0 });
     await bekle(1500);
-    await Y.gec('inis', 1300, 700);
+    await Y.gec('inis', 1200, 700);
   });
 })();

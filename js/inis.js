@@ -117,11 +117,13 @@
       ['.htpasswd', '2013-03-14 04:12', '31', () => 'selim:$2y$31$kapatma.kapatma.kapatma.\nmisafir:(boş)\nBurası da açık kalmış. Kim bıraktı.'],
       ['ag_dugumu.log', `bugün ${simdi()}`, '2.1K', () => {
         const vd = (V && V.d) || {};
+        const kapi = depo.al('kapi_durum') || 'belirsiz';
         return [
-          `[röle]   yerel düğüm: ${(V && V.konumKisa()) || 'bilinmiyor'}`,
-          vd.sicaklik !== null && vd.sicaklik !== undefined ? `[hava]   dış sıcaklık: ${vd.sicaklik}°C · rüzgar: ${vd.ruzgar || 0} km/s` : '[hava]   sensör yanıtı yok',
+          `[röle]    yerel düğüm: ${(V && V.konumKisa()) || 'bilinmiyor'}`,
+          `[hava]    dış ortam: ${(V && V.havaOzet && V.havaOzet()) || 'sensör yanıtı yok'}`,
           vd.gpu ? `[donanım] ${vd.gpu} · ${vd.hz || 60} Hz` : '[donanım] yerel ekran',
-          '[durum]  devre kapalı değil. dinleniyor.',
+          `[oda]     kapı beyanı: ${kapi.toUpperCase()} (doğrulanmadı)`,
+          '[durum]   devre kapalı değil. dinleniyor.',
         ].join('\n');
       }],
       ['yedek_1190.tar.gz', 'MÖ 1190', '3.1M', () => 'Dosya bozuk. Şehir de.'],
@@ -245,6 +247,10 @@
       ekle('<span class="tit">* selimkadiryaar31 size bir titreşim gönderdi!</span>');
       if (!azalt) {
         kok.classList.add('vhs-sarsinti');
+        if (window.CRT) {
+          window.CRT.bozulma(650, 1.2);
+          window.CRT.anlik('goz', 110);
+        }
         setTimeout(() => kok.classList.remove('vhs-sarsinti'), 900);
       }
       av.classList.add('parla');
@@ -253,6 +259,11 @@
       Ses.parazit(0.55, 0.22);
       Sn.titret([140, 50, 180, 40, 120]);
       await bekle(900);
+      const kapi = depo.al('kapi_durum');
+      if (kapi === 'kapali') ekle('<span class="kim">[04:12] selimkadiryaar31:</span> kapı kapalı değil.');
+      else if (kapi === 'acik') ekle('<span class="kim">[04:12] selimkadiryaar31:</span> kapıyı açık bırakmışsın.');
+      else if (kapi === 'yok') ekle('<span class="kim">[04:12] selimkadiryaar31:</span> kapı yoksa arkandan gelen ses ne.');
+      await bekle(700);
       karsi.textContent = '(Çevrimdışı)';
       durum.textContent = 'Karşı taraf oturumu kapattı.';
       gec.hidden = false;
@@ -607,7 +618,9 @@
   ];
 
   Y.kaydet('inis', async () => {
+    const cubuk = $('#inis-cubuk');
     const bas = parseInt(depo.al('inis'), 10) || 0;
+    if (cubuk) cubuk.style.width = `${Math.round((bas / CAGLAR.length) * 100)}%`;
     if (!bas) {
       Y.gerilim(0.2);
       await notlar();
@@ -615,18 +628,21 @@
     for (let i = bas; i < CAGLAR.length; i++) {
       depo.yaz('inis', String(i));
       const c = CAGLAR[i];
-      await Y.karar(600);
+      if (cubuk) cubuk.style.width = `${Math.round(((i + 1) / CAGLAR.length) * 100)}%`;
+      await Y.karar(550);
       kat.innerHTML = '';
       etiket.textContent = `${c.ad} · ${c.yil}`;
       Y.gerilim(c.g);
       Ses.parazit(0.18, 0.05);
       Ses.separd(0.035 + c.g * 0.11);
-      await uyu(azalt ? 100 : 700);
-      Y.aydin(500);
+      if (window.CRT) window.CRT.bozulma(240, 0.75);
+      await uyu(azalt ? 100 : 650);
+      Y.aydin(450);
       await c.f();
     }
     depo.sil('inis');
     etiket.textContent = '';
-    await Y.gec('oda', 1300, 800);
+    if (cubuk) cubuk.style.width = '100%';
+    await Y.gec('oda', 1200, 750);
   });
 })();

@@ -471,9 +471,11 @@ window.Arkanda = (function () {
     const el = $('#acil-yayin'), ic = $('#ay-ic'), govde = $('#ay-govde'), alt = $('#ay-alt');
     if (!el) return;
     if (ic) ic.classList.remove('bozuldu');
-    const yer = (window.Veri && window.Veri.konumKisa()) || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'YEREL'; } })();
+    const V = window.Veri;
+    const yer = (V && V.konumKisa()) || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'YEREL'; } })();
+    const hava = V && V.havaOzet ? ` · ${V.havaOzet().toUpperCase()}` : '';
     const resmi = [
-      `BÖLGE: ${yer.toUpperCase()}`,
+      `BÖLGE: ${yer.toUpperCase()}${hava}`,
       'KONUT İÇİ GÖZETLEME UYARISI (KOD 31):',
       '1. EKRANDAN GÖZÜNÜZÜ AYIRMAYIN.',
       '2. KAPIYI KİLİTLEYİN.',
@@ -483,18 +485,30 @@ window.Arkanda = (function () {
     alt.textContent = 'OTOMATİK KAYIT SÜRÜYOR · 04:12';
     el.hidden = false;
     Ses.acilSinyal(azalt ? 0.6 : 4.6, 0.14);
-    await uyu(azalt ? 400 : 2800);
+    await uyu(azalt ? 400 : 2700);
     if (!azalt) {
       if (ic) ic.classList.add('bozuldu');
-      Ses.parazit(0.2, 0.18);
+      if (window.CRT) {
+        window.CRT.bozulma(650, 1.3);
+        window.CRT.anlik('goz', 100);
+      }
+      Ses.parazit(0.24, 0.18);
+      const kapi = depo.al('kapi_durum');
+      const satir1 = kapi === 'kapali'
+        ? '1. KAPIYI KAPALI SANIYORSUN.'
+        : kapi === 'acik'
+          ? '1. KAPIYI AÇIK BIRAKTIN.'
+          : kapi === 'yok'
+            ? '1. KAPI YOK DEDİN. DUVARIN ARKASINDAYDIM.'
+            : '1. KAPIYI KİLİTLEME.';
       govde.textContent = [
         'BÖLGE: BU ODA',
-        '1. KAPIYI KİLİTLEME.',
+        satir1,
         '2. ZATEN İÇERİDEYİM.',
         '3. ŞİMDİ CAM 16\'YA BAK.',
       ].join('\n');
       alt.textContent = '04:12 // GEÇ KALDIN';
-      await uyu(2000);
+      await uyu(2100);
     }
     el.hidden = true;
     if (ic) ic.classList.remove('bozuldu');

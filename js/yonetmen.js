@@ -1,11 +1,12 @@
 // Yönetmen: gecenin akışı. Her perde sırayla, her tepeden sonra dinlenme.
-// Eski sayfadaki dağınık zamanlayıcılar burada yok: ne zaman ne olacağına tek yer karar verir.
+// CRT yayın motoru, ses, kamera ve sahne geçişlerini tek merkezden eşgüdümler.
 window.Yonetmen = (function () {
   'use strict';
   const O = window.Ortak, Ses = window.Ses, B = window.Bakis;
   const { depo, azalt, kayit } = O;
   const $ = (s) => document.querySelector(s);
   const kok = document.documentElement;
+  const crt = () => window.CRT;
 
   const sahneler = {};
   let aktif = null;
@@ -15,7 +16,7 @@ window.Yonetmen = (function () {
   const bekle = (ms) => uyu(azalt ? Math.min(ms, 500) : ms);
   async function daktilo(el, metin, sec) {
     const s = sec || {};
-    const hiz = s.hiz === undefined ? 34 : s.hiz;
+    const hiz = s.hiz === undefined ? 32 : s.hiz;
     if (azalt || hiz === 0) {
       el.textContent = metin;
       return;
@@ -27,7 +28,7 @@ window.Yonetmen = (function () {
         return;
       }
       el.textContent += metin[i];
-      if (s.ses !== false && metin[i] !== ' ') Ses.tik(0.1);
+      if (s.ses !== false && metin[i] !== ' ') Ses.tik(0.09);
       await uyu(hiz + (metin[i] === '.' ? hiz * 6 : metin[i] === ',' ? hiz * 3 : 0));
     }
   }
@@ -40,18 +41,19 @@ window.Yonetmen = (function () {
   }
 
   // ---------- gerilim eğrisi ----------
-  // 0: oda sakin, 1: her şey susmuş. Aynı anda birden fazla şey olmaz: tepe çağıran dinlenmeyi de bekler.
+  // 0: oda sakin, 1: her şey susmuş.
   let egri = 0;
   function gerilim(h) {
     egri = Math.max(0, Math.min(1, h));
     kok.style.setProperty('--gerilim', egri.toFixed(2));
     Ses.derinlik(Math.min(0.92, egri * 0.92));
     O.gerilim.seviye = Math.round(egri * 7);
+    if (crt()) crt().seviye(egri);
   }
   async function dinlen(ms) {
     const once = egri;
     gerilim(Math.max(0, once - 0.25));
-    await bekle(ms || 2600);
+    await bekle(ms || 2400);
     gerilim(once);
   }
 
@@ -62,6 +64,7 @@ window.Yonetmen = (function () {
     B.kapat();
     B.izin.yaz('red');
     rozet.hidden = true;
+    if (crt()) crt().uyari('KAMERA KAPATILDI // YÜZ ÇİZİMİNE GEÇİLDİ', 2800);
   });
 
   // ---------- ses düğmesi ----------
@@ -74,21 +77,47 @@ window.Yonetmen = (function () {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       asilBaslik = document.title;
-      document.title = aktif && aktif !== 'magaza' ? 'bakmıyorsun' : 'hâlâ açık';
-    } else document.title = asilBaslik;
+      document.title = aktif && aktif !== 'magaza' ? '● BAKMIYORSUN' : '● HÂLÂ AÇIK';
+    } else {
+      document.title = asilBaslik;
+      if (aktif && aktif !== 'magaza' && crt()) {
+        crt().bozulma(260, 0.7);
+        crt().uyari('SEKMEYE GERİ DÖNDÜN // KAYIT DURMADI', 2800);
+      }
+    }
   });
 
   // ---------- akış ----------
   function kaydet(ad, f) { sahneler[ad] = f; }
-  const SIRA = ['magaza', 'karakter', 'inis', 'oda', 'final'];
+  const SIRA = ['magaza', 'karakter', 'inis', 'oda', 'koridor', 'final'];
   function perde() { return depo.al('perde') || 'magaza'; }
-  // Komut veren sahneler sık bakar, göz kırpma kaçmasın; öbürleri yarı hızda; finalde gerek yok.
-  const TEMPO = { karakter: 62, arkanda: 62, inis: 125, oda: 125, final: 500, magaza: 500 };
+  const TEMPO = { karakter: 62, arkanda: 62, inis: 125, oda: 125, koridor: 125, final: 500, magaza: 500 };
+  const OSD_MOD = {
+    magaza: ['BEKLEME ■', 'CH-03'],
+    karakter: ['OYNAT ▶', 'BİYOMETRİ'],
+    inis: ['◀◀ GERİ SAR', 'ARŞİV'],
+    oda: ['● KAYIT', '16-CAM'],
+    koridor: ['● EL KAMERASI', 'KORİDOR'],
+    arkanda: ['● CAM 16', 'BU ODA'],
+    final: ['DURDU ■', 'DOSYA-31'],
+  };
+  const ZEMIN_RENK = {
+    magaza: '#050806',
+    karakter: '#03080d',
+    inis: '#000000',
+    oda: '#030303',
+    koridor: '#020202',
+    arkanda: '#000000',
+    final: '#050605',
+  };
+
   function goster(ad) {
     B.tempo(TEMPO[ad] || 125);
     document.querySelectorAll('.sahne').forEach((s) => { s.hidden = s.id !== ad; });
     kok.dataset.sahne = ad;
-    document.querySelector('meta[name="theme-color"]').content = ad === 'magaza' ? '#070908' : '#000000';
+    const theme = document.querySelector('meta[name="theme-color"]');
+    if (theme) theme.content = ZEMIN_RENK[ad] || '#000000';
+    if (crt() && OSD_MOD[ad]) crt().durum(OSD_MOD[ad][0], OSD_MOD[ad][1]);
     scrollTo(0, 0);
   }
   async function git(ad, v) {
@@ -99,7 +128,6 @@ window.Yonetmen = (function () {
     if (sahneler[ad]) await sahneler[ad](v);
   }
 
-  // Sayfa kararır, sonra öbür sahne. Mağazadan geçiş bir kez yaşanır.
   async function karar(ms) {
     const p = $('#perde-kara');
     p.hidden = false;
@@ -112,22 +140,23 @@ window.Yonetmen = (function () {
     const p = $('#perde-kara');
     p.style.transition = `opacity ${azalt ? 100 : ms}ms linear`;
     p.classList.remove('acik');
-    await uyu(azalt ? 120 : ms);
+    await uyu(azalt ? 100 : ms);
     if (!p.classList.contains('acik')) p.hidden = true;
   }
-  // Karar, öbür sahne açılır, aydınlanır. Sahne kendi süresince sürer: aydınlanma onu beklemez.
   async function gec(ad, kararMs, aydinMs, v) {
-    await karar(kararMs === undefined ? 1300 : kararMs);
+    if (crt()) crt().bozulma(240, 0.8);
+    await karar(kararMs === undefined ? 1200 : kararMs);
     const s = git(ad, v);
-    aydin(aydinMs === undefined ? 800 : aydinMs);
+    if (crt()) crt().acilis();
+    aydin(aydinMs === undefined ? 750 : aydinMs);
     await s;
   }
 
   // Geliştirici konsolu: buraya bakan arkadaşlara.
   function konsol() {
-    console.log('%cKonsolu açtın.', 'font:400 24px serif;color:#c33');
-    console.log('Geliştirici de buradan bakıyor. Çıkış menüsünü arıyorsan: yok. Kamera açıksa Network sekmesine bak: dışarı giden istek göremezsin.');
-    console.log('Eski sürüm: /kat31.html · kapı: /sessizoda');
+    console.log('%c[DÜĞÜM 31 // KASET_031.BIN]', 'font:700 20px monospace;color:#e0241a;background:#000;padding:4px 8px');
+    console.log('Konsolu açtın. Geliştirici de buradan bakıyor. Çıkış menüsü yok. Kamera veya mikrofon açıksa Network sekmesine bak: dışarı giden hiçbir kare/ses yok.');
+    console.log('Eski ham arşiv: /kat31.html · gizli katlar: /sessizoda · /kesit · /duydun');
   }
 
   function basla() {
@@ -137,8 +166,8 @@ window.Yonetmen = (function () {
       document.querySelectorAll('.sahne').forEach((s) => { s.hidden = true; });
       return;
     }
+    if (crt()) crt().kur();
     konsol();
-    // Geliştirme: ?sahne=oda doğrudan o perdeyi açar (yalnızca bu makinede).
     const q = new URLSearchParams(location.search).get('sahne');
     if (q && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
       window.Sifre.gecir();

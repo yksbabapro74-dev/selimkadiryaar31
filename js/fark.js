@@ -31,11 +31,12 @@
     }).catch(() => {});
   }
   if (window.Veri) {
+    let disariEklendi = false;
     const ekleDisari = () => {
-      if (window.Veri.d.sehir) {
-        sira.push([95, window.Veri.disarisiSoz()]);
-        sira.sort((x, y) => x[0] - y[0]);
-      }
+      if (disariEklendi || !window.Veri.d.sehir) return;
+      disariEklendi = true;
+      sira.push([95, window.Veri.disarisiSoz()]);
+      sira.sort((x, y) => x[0] - y[0]);
     };
     if (window.Veri.d.hazir) ekleDisari();
     else O.dinle('cevre', ekleDisari);
@@ -101,7 +102,6 @@
     e.preventDefault();
     V.fisilda('onu da gördü.', { zorla: true });
   });
-  // Bir kez geri basmak yetmez. İkincisinde gerçekten çıkar.
   dinle('esik', () => {
     if (history.state && history.state.kadim) return;
     history.pushState({ kadim: 1 }, '', location.href);
@@ -140,30 +140,6 @@
   donecek.forEach((d) => metinGoz.observe(d.el));
   let sonDegisim = 0;
   const adKoy = (m) => (m.includes('{ad}') ? (kayit.ad ? m.replace('{ad}', kayit.ad) : null) : m);
-  if (window.Veri) {
-    const ekleDisari = () => {
-      if (window.Veri.d.sehir) {
-        sira.push([95, window.Veri.disarisiSoz()]);
-        sira.sort((x, y) => x[0] - y[0]);
-      }
-    };
-    if (window.Veri.d.hazir) ekleDisari();
-    else O.dinle('cevre', ekleDisari);
-  }
-  O.dinle('sarj', (s) => {
-    if (!girdi) return;
-    V.fisilda(s.takili ? 'fişi taktın. buradan çıkamazsın.' : 'fişi çektin. pilin yetmez.', { zorla: true });
-    O.yay('log', [s.takili ? 'fişi taktı' : 'fişi çekti', s.takili ? 'POWER_AC' : 'POWER_BAT']);
-  });
-  O.dinle('ikinci-sekme', () => {
-    if (!girdi) return;
-    V.fisilda('ikinci sekmeyi kapat.', { zorla: true });
-  });
-  addEventListener('keyup', (e) => {
-    if (!girdi || e.key !== 'PrintScreen') return;
-    V.fisilda('ekran görüntüsü aldı. yalnız çıktığını sanıyor.', { zorla: true, sure: 4200 });
-    O.yay('log', ['ekran görüntüsü aldı', 'SCREENSHOT']);
-  });
   setInterval(() => {
     if (!girdi || document.hidden) return;
     const n = performance.now();
@@ -177,7 +153,6 @@
       sonDegisim = n;
       break;
     }
-    // Erişim kaydındaki «biri» artık adını biliyor.
     const es = $('.kayit-son .kayit-eski');
     if (kayit.ad && es && es.firstChild.nodeType === 3 && es.getBoundingClientRect().bottom < 0) {
       es.firstChild.textContent = `${kayit.ad} kayıtları okuyor. `;
@@ -236,31 +211,7 @@
       addEventListener(o, () => { son = performance.now(); }, { passive: true });
     });
     let kalan = 0;
-    if (window.Veri) {
-    const ekleDisari = () => {
-      if (window.Veri.d.sehir) {
-        sira.push([95, window.Veri.disarisiSoz()]);
-        sira.sort((x, y) => x[0] - y[0]);
-      }
-    };
-    if (window.Veri.d.hazir) ekleDisari();
-    else O.dinle('cevre', ekleDisari);
-  }
-  O.dinle('sarj', (s) => {
-    if (!girdi) return;
-    V.fisilda(s.takili ? 'fişi taktın. buradan çıkamazsın.' : 'fişi çektin. pilin yetmez.', { zorla: true });
-    O.yay('log', [s.takili ? 'fişi taktı' : 'fişi çekti', s.takili ? 'POWER_AC' : 'POWER_BAT']);
-  });
-  O.dinle('ikinci-sekme', () => {
-    if (!girdi) return;
-    V.fisilda('ikinci sekmeyi kapat.', { zorla: true });
-  });
-  addEventListener('keyup', (e) => {
-    if (!girdi || e.key !== 'PrintScreen') return;
-    V.fisilda('ekran görüntüsü aldı. yalnız çıktığını sanıyor.', { zorla: true, sure: 4200 });
-    O.yay('log', ['ekran görüntüsü aldı', 'SCREENSHOT']);
-  });
-  setInterval(() => {
+    setInterval(() => {
       if (!girdi || document.hidden || O.gerilim.sus) return;
       const k = document.documentElement.classList;
       if (k.contains('giriste') || k.contains('esikte')) return;
@@ -323,32 +274,7 @@
       konsolTepki();
     }
   });
-  // Yana ya da alta yapışık geliştirici paneli pencereyi daraltır.
   const taban = [outerWidth - innerWidth, outerHeight - innerHeight];
-  if (window.Veri) {
-    const ekleDisari = () => {
-      if (window.Veri.d.sehir) {
-        sira.push([95, window.Veri.disarisiSoz()]);
-        sira.sort((x, y) => x[0] - y[0]);
-      }
-    };
-    if (window.Veri.d.hazir) ekleDisari();
-    else O.dinle('cevre', ekleDisari);
-  }
-  O.dinle('sarj', (s) => {
-    if (!girdi) return;
-    V.fisilda(s.takili ? 'fişi taktın. buradan çıkamazsın.' : 'fişi çektin. pilin yetmez.', { zorla: true });
-    O.yay('log', [s.takili ? 'fişi taktı' : 'fişi çekti', s.takili ? 'POWER_AC' : 'POWER_BAT']);
-  });
-  O.dinle('ikinci-sekme', () => {
-    if (!girdi) return;
-    V.fisilda('ikinci sekmeyi kapat.', { zorla: true });
-  });
-  addEventListener('keyup', (e) => {
-    if (!girdi || e.key !== 'PrintScreen') return;
-    V.fisilda('ekran görüntüsü aldı. yalnız çıktığını sanıyor.', { zorla: true, sure: 4200 });
-    O.yay('log', ['ekran görüntüsü aldı', 'SCREENSHOT']);
-  });
   setInterval(() => {
     const a = outerWidth - innerWidth - taban[0], b = outerHeight - innerHeight - taban[1];
     if (a > 160 || b > 160) konsolTepki();
@@ -400,7 +326,6 @@
     },
   });
 
-  // Uygulama sekmesine bakan için. Ağ sekmesine bakan için.
   depo.yaz('bakma', 'buraya da mı baktın. koridor.');
   if (!dosya) fetch('assets/kayit/bu-dosyayi-kim-istedi.txt', { cache: 'no-store' }).catch(() => {});
 

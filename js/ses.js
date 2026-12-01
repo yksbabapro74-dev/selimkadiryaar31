@@ -1142,6 +1142,137 @@ window.Ses = (function () {
           },
         };
       },
+      // VHS kaset mekanizması + 15.6 kHz CRT flyback ısınma sesi.
+      kasetTak(t) {
+        const b = t === undefined ? simdi() : t;
+        // Mekanik kilit darbesi (iki kademeli)
+        [0, 0.14].forEach((d, i) => {
+          const o = c.createOscillator();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(i ? 145 : 95, b + d);
+          o.frequency.exponentialRampToValueAtTime(34, b + d + 0.08);
+          const e = g(0);
+          e.gain.setValueAtTime(0, b + d);
+          e.gain.linearRampToValueAtTime(i ? 0.34 : 0.42, b + d + 0.006);
+          e.gain.exponentialRampToValueAtTime(0.0001, b + d + 0.11);
+          o.connect(e);
+          e.connect(kuru);
+          o.start(b + d);
+          o.stop(b + d + 0.13);
+        });
+        // Kısa motor sarma vızıltısı
+        const m = c.createOscillator();
+        m.type = 'sawtooth';
+        m.frequency.setValueAtTime(72, b + 0.18);
+        m.frequency.linearRampToValueAtTime(118, b + 0.55);
+        m.frequency.linearRampToValueAtTime(64, b + 0.85);
+        const lp = c.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 320;
+        const me = g(0);
+        me.gain.setValueAtTime(0, b + 0.18);
+        me.gain.linearRampToValueAtTime(0.08, b + 0.28);
+        me.gain.exponentialRampToValueAtTime(0.0001, b + 0.9);
+        m.connect(lp);
+        lp.connect(me);
+        me.connect(kuru);
+        m.start(b + 0.18);
+        m.stop(b + 0.92);
+        // İnce CRT tüp ısınma tınısı
+        const crt = c.createOscillator();
+        crt.type = 'sine';
+        crt.frequency.setValueAtTime(9400, b + 0.05);
+        crt.frequency.exponentialRampToValueAtTime(13200, b + 0.65);
+        const ce = g(0);
+        ce.gain.setValueAtTime(0, b + 0.05);
+        ce.gain.linearRampToValueAtTime(0.012, b + 0.18);
+        ce.gain.exponentialRampToValueAtTime(0.0001, b + 0.85);
+        crt.connect(ce);
+        ce.connect(kuru);
+        crt.start(b + 0.05);
+        crt.stop(b + 0.88);
+      },
+      // Analog frekans çevirme çıtırtısı ve taşıyıcı sinyal (yakin: 0..1).
+      frekansSes(yakin, t) {
+        const b = t === undefined ? simdi() : t;
+        const s = c.createBufferSource();
+        s.buffer = beyaz;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1100 + (1 - yakin) * 2400;
+        bp.Q.value = 1.2 + yakin * 4;
+        const e = g(0);
+        e.gain.setValueAtTime(0.06 * (1.15 - yakin * 0.7), b);
+        e.gain.exponentialRampToValueAtTime(0.0001, b + 0.09);
+        s.connect(bp);
+        bp.connect(e);
+        e.connect(kuru);
+        s.start(b, Math.random() * 2, 0.1);
+        if (yakin > 0.55) {
+          const o = c.createOscillator();
+          o.type = 'sine';
+          o.frequency.value = 412 + (1 - yakin) * 340;
+          const oe = g(0);
+          oe.gain.setValueAtTime(0.0001, b);
+          oe.gain.linearRampToValueAtTime(0.055 * yakin, b + 0.02);
+          oe.gain.exponentialRampToValueAtTime(0.0001, b + 0.14);
+          o.connect(oe);
+          oe.connect(kuru);
+          o.start(b);
+          o.stop(b + 0.16);
+        }
+      },
+      // Gözetleme odası akustik sonar pingi.
+      sonar(yakinda, t) {
+        const b = t === undefined ? simdi() : t;
+        const o = c.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(yakinda ? 1318 : 988, b);
+        o.frequency.exponentialRampToValueAtTime(yakinda ? 880 : 740, b + 0.35);
+        const e = g(0);
+        e.gain.setValueAtTime(0, b);
+        e.gain.linearRampToValueAtTime(0.18, b + 0.008);
+        e.gain.exponentialRampToValueAtTime(0.0001, b + 0.48);
+        o.connect(e);
+        e.connect(kuru);
+        const y = g(0.65);
+        e.connect(y);
+        y.connect(konv);
+        o.start(b);
+        o.stop(b + 0.52);
+        if (yakinda) {
+          // Yakınsa karanlıktan derinden çift yanıt gelir.
+          const sub = c.createOscillator();
+          sub.type = 'triangle';
+          sub.frequency.setValueAtTime(64, b + 0.22);
+          sub.frequency.exponentialRampToValueAtTime(34, b + 0.6);
+          const se = g(0);
+          se.gain.setValueAtTime(0, b + 0.22);
+          se.gain.linearRampToValueAtTime(0.45, b + 0.24);
+          se.gain.exponentialRampToValueAtTime(0.0001, b + 0.65);
+          sub.connect(se);
+          se.connect(yakin);
+          sub.start(b + 0.22);
+          sub.stop(b + 0.68);
+        }
+      },
+      // El feneri plastik aç/kapa tıkı.
+      fenerTik(t) {
+        const b = t === undefined ? simdi() : t;
+        const s = c.createBufferSource();
+        s.buffer = beyaz;
+        const bp = c.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 3400;
+        bp.Q.value = 2.8;
+        const e = g(0);
+        e.gain.setValueAtTime(0.28, b);
+        e.gain.exponentialRampToValueAtTime(0.0001, b + 0.025);
+        s.connect(bp);
+        bp.connect(e);
+        e.connect(kuru);
+        s.start(b, Math.random() * 2, 0.03);
+      },
     };
   }
 
@@ -1317,6 +1448,10 @@ window.Ses = (function () {
     acilSinyal: canli((sure, ses) => motor.acilSinyal(sure, ses)),
     degauss: canli((ses) => motor.degauss(ses)),
     hayaletKelime: canli(() => motor.hayaletKelime()),
+    kasetTak: canli(() => motor.kasetTak()),
+    frekansSes: canli((yakin) => motor.frekansSes(yakin)),
+    sonar: canli((yakinda) => motor.sonar(yakinda)),
+    fenerTik: canli(() => motor.fenerTik()),
     // Çevrimdışı ölçüm için
     _Motor: Motor,
     _baglam: () => c,

@@ -237,22 +237,33 @@
       $('#f-gizlilik').textContent = 'Bu kareler yalnızca bu sekmede duruyor. Hiçbir yere gitmedi. İndirmezsen sekmeyle birlikte silinir.';
     }
     document.querySelectorAll('[data-indir]').forEach((b) => {
-      b.addEventListener('click', () => {
+      b.onclick = () => {
         if (b.dataset.indir === '1') indir(t1, `${adi()}_1921.jpg`);
         else indir(t2, `${adi()}_cam16.jpg`);
-      });
+      };
     });
 
     // Rapor: mağaza sayfasına döner.
     const dl = $('#f-rapor');
     dl.textContent = '';
     const sure = gelisBas ? Date.now() - gelisBas : 0;
+    const korSonuc = depo.al('koridor_sonuc');
+    const korMetin = korSonuc === 'sigorta' ? 'sigorta kaldırıldı' : korSonuc === 'yakalandi' ? 'fener söndü' : korSonuc === 'gecti' ? 'geçildi' : null;
+    const kapiBeyan = depo.al('kapi_durum');
+    const kapiMetin = kapiBeyan === 'kapali' ? 'kapalı (doğrulanmadı)' : kapiBeyan === 'acik' ? 'açık' : kapiBeyan === 'yok' ? 'kapı yok' : null;
+    const anomaliSayi = depo.al('oda-anomali');
     const rapor = [
       ['Oynama süresi', sure ? `${Math.max(1, Math.round(sure / 60000))} dk` : '-'],
       ['Gece sonu', son.kipirdadi ? 'yakalandın' : son.kacti ? 'kaçtın' : 'gitti'],
       ['Fazladan verilen süre', '100 ms'],
     ];
-    if (V) rapor.push(['Düğüm', V.konumKisa()]);
+    if (korMetin) rapor.push(['Koridor (kat -31)', korMetin]);
+    if (anomaliSayi) rapor.push(['Temizlenen parazit', anomaliSayi]);
+    if (kapiMetin) rapor.push(['Oda kapı beyanı', kapiMetin]);
+    if (V) {
+      rapor.push(['Düğüm', V.konumKisa()]);
+      if (V.havaOzet) rapor.push(['Dış ortam', V.havaOzet()]);
+    }
     if (kameraAcikti) rapor.push(['Göz kırpma', String(B.d.kirpma)]);
     if (depo.al('arkana')) rapor.push(['Arkana baktın', 'gitmemişti']);
     rapor.forEach(([a, b]) => {
@@ -276,22 +287,22 @@
     } else {
       kapiYazi.textContent = 'Bu kapı tek kişiyle açılmaz. Parçalar davet edilenlerde.';
     }
-    $('#f-kapi-form').addEventListener('submit', (e) => {
+    $('#f-kapi-form').onsubmit = (e) => {
       e.preventDefault();
       const k = S.kodSade($('#f-kapi-girdi').value);
       if (!k) return;
       location.href = encodeURIComponent(k);
-    });
-    $('#f-bastan').addEventListener('click', () => {
-      ['perde', 'rapor', 'inis', 'sonuc', 'arkana', 'oda-uzak', 'odasaat'].forEach((k) => depo.sil(k));
+    };
+    $('#f-bastan').onclick = () => {
+      ['perde', 'rapor', 'inis', 'sonuc', 'arkana', 'oda-uzak', 'odasaat', 'koridor_sonuc', 'oda-anomali', 'kapi_durum', 'ses_beyan'].forEach((k) => depo.sil(k));
       location.href = './';
-    });
-    $('#f-sil').addEventListener('click', () => {
+    };
+    $('#f-sil').onclick = () => {
       O.unut();
       try { sessionStorage.clear(); } catch (h) { /* gizli sekme */ }
       D.unut();
       B.karelerSil();
       location.href = './';
-    });
+    };
   });
 })();

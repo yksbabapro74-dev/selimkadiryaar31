@@ -51,6 +51,10 @@
       const iki = (n) => String(n).padStart(2, '0');
       s.push(`Saat ${iki(d.getHours())}.${iki(d.getMinutes())}. Bu saatte uyanık iki kişi var.`);
     }
+    if (window.AYAR && window.AYAR.dogus) {
+      const tarih = window.AYAR.dogusTarih ? window.AYAR.dogusTarih() : 'bugün';
+      s.unshift(`Bugün doğuş günü (${tarih}). MÖ 9600'den beri ilk kez çevrimiçi.`);
+    }
     if (d.getHours() === 4 && d.getMinutes() === 12) s.unshift('Saat 04.12. Commit atıyor. Sessiz ol.');
     return s.slice(0, 3);
   }

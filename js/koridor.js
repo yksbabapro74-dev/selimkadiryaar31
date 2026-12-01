@@ -82,6 +82,11 @@
   let fig = { x: 2.0, y: 17.5, mod: 'on', gorunur: true };
   let basZ = 0, sonZ = 0, sonTitreme = 0, uyariGosterildi = false, sonAdimSes = 0, sonuc = 'sure';
   let gecisAyar = { uzaklik: 0.2, kirpma: 0 };
+  let dogusSes = null;
+  function dogusSesKes() {
+    if (dogusSes && dogusSes.dur) dogusSes.dur();
+    dogusSes = null;
+  }
 
   function fenerDegistir() {
     if (!aktif || pil <= 0) return;
@@ -358,6 +363,7 @@
     if (bitti) return;
     bitti = true;
     aktif = false;
+    dogusSesKes();
     tus.ileri = tus.geri = tus.sol = tus.sag = false;
     kok.querySelectorAll('[data-komut]').forEach((b) => b.classList.remove('aktif'));
     sonuc = neden;
@@ -372,7 +378,7 @@
     } else if (neden === 'yakalandi') {
       fenerAcik = false;
       Ses.fenerTik();
-      Ses.ciglik(0.95);
+      Ses.cigilik(0.95);
       Ses.kayit('vur', { x: 0, z: 0.12, ses: 0.96 });
       Ses.kayit('omuz', { x: 0.15, z: 0.12, ses: 0.92 });
       Sn.titret([220, 35, 200, 30, 160]);
@@ -458,6 +464,7 @@
     // Daire 29 hizasında sol kapıya ani şiddetli vurma!
     if (!kapiVurdu && py > 5.1) {
       kapiVurdu = true;
+      dogusSesKes();
       flasBit = n + 200;
       sars = 0.35;
       Ses.kayit('vur', { x: -0.95, z: 0.15, ses: 0.9 });
@@ -543,10 +550,12 @@
 
     if (fenerBtn) fenerBtn.classList.remove('aktif');
     if (gecBtn) gecBtn.hidden = !azalt;
-    yaziEl.textContent = 'SİGORTA ATTI. KORİDORUN SONUNDAKİ KIZIL KUTUYA ULAŞ.';
+    yaziEl.textContent = 'DOĞUŞ GECESİ SİGORTASI ATTI. KORİDORUN SONUNDAKİ KIZIL KUTUYA ULAŞ.';
     Y.gerilim(0.86);
     Ses.fenerTik();
     Ses.adimlar(0, 4.5, 0.3, 2);
+    dogusSesKes();
+    dogusSes = Ses.dogumGunu(0.075, 1);
 
     basZ = performance.now();
     sonZ = basZ;

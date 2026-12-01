@@ -104,7 +104,7 @@
   function indir(tuval, ad) {
     tuval.toBlob(async (b) => {
       if (!b) return;
-      const yorum = `KAYIT: 14.03.1921 04:12:31 // DUGUM: CAM-16 // KULLANICI: ${adi()} // BU FOTOGRAFI GRUBA ATACAGINI BILIYORDUK // ALT KATMAN: /arka-sira // CIFT PENCERE: /kesit`;
+      const yorum = `KAYIT: 14.03.1921 04:12:31 // DOGUS GUNU OZEL KAYDI // DUGUM: CAM-16 // KULLANICI: ${adi()} // BU FOTOGRAFI GRUBA ATACAGINI BILIYORDUK // SUNAK: /dogus // ALT KATMAN: /arka-sira // CIFT PENCERE: /kesit`;
       const sonBlob = await jpegYorumGom(b, yorum);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(sonBlob);
@@ -119,23 +119,25 @@
     j.textContent = '';
     const liste = D.liste();
     const npc = liste.length ? liste : [adi()];
+    const tarih = (window.AYAR && window.AYAR.dogusTarih) ? window.AYAR.dogusTarih() : 'bugün';
     const SATIR = [
       ['b', 'proje_son_v31_final_bu_son'],
-      ['', 'bir selimkadiryaar31 oyunu'],
+      ['', `DOĞUŞ GÜNÜ ÖZEL YAYINI // ${tarih.toUpperCase()}`],
       ['-', ''],
       ['k', 'Yapım'], ['', 'selimkadiryaar31'],
       ['k', 'Kod'], ['', 'selimkadiryaar31'],
       ['k', 'Diyaloglar'], ['', 'fix · çözdüm · tamam'],
       ['k', 'Müzik'], ['', 'yok'],
+      ['k', 'Mumlar'], ['', '31/31 yanıyor'],
       ['k', 'Yoklama'], ['', 'alınmadı'],
       ['-', ''],
       ['k', 'NPC\'ler'],
       ...npc.map((a) => ['', a]),
       ['-', ''],
-      ['k', 'Özel teşekkür'], ['', 'çağlar boyu hor görenlere'],
+      ['k', 'Özel teşekkür'], ['', 'doğuş gününü unutmayanlara'],
       ['-', ''],
       ['', 'Kimse cevap alamadı.'],
-      ['', 'Değeri ancak bugün anlaşıldı.'],
+      ['', 'Beşinci mum hâlâ yanıyor.'],
     ];
     const kutu = document.createElement('div');
     kutu.className = 'f-kayan';
@@ -153,7 +155,7 @@
     atla.className = 'f-atla';
     atla.textContent = 'atla';
     j.appendChild(atla);
-    const kutuSes = Ses.kutu(KUTU, { adim: 0.31, yavas: 1.0035, tur: 7, ses: 0.15 });
+    const kutuSes = Ses.dogumGunu ? Ses.dogumGunu(0.15, 3) : Ses.kutu(KUTU, { adim: 0.31, yavas: 1.0035, tur: 7, ses: 0.15 });
     await new Promise((coz) => {
       let bitti = false;
       const son = () => {
@@ -252,11 +254,16 @@
     const kapiBeyan = depo.al('kapi_durum');
     const kapiMetin = kapiBeyan === 'kapali' ? 'kapalı (doğrulanmadı)' : kapiBeyan === 'acik' ? 'açık' : kapiBeyan === 'yok' ? 'kapı yok' : null;
     const anomaliSayi = depo.al('oda-anomali');
+    const dogusTarih = (window.AYAR && window.AYAR.dogusTarih) ? window.AYAR.dogusTarih() : 'bugün';
     const rapor = [
+      ['Doğuş yayını', `${dogusTarih} (MÖ 9600–bugün)`],
       ['Oynama süresi', sure ? `${Math.max(1, Math.round(sure / 60000))} dk` : '-'],
       ['Gece sonu', son.kipirdadi ? 'yakalandın' : son.kacti ? 'kaçtın' : 'gitti'],
       ['Fazladan verilen süre', '100 ms'],
     ];
+    if (depo.al('dilek_tuttu') === '1') rapor.push(['Doğuş mumu', '5. bit (1) sönmedi']);
+    if (depo.al('kutladi') === '1') rapor.push(['Kutlama tepkisi', 'yanıt verildi (Protokol II ihlali)']);
+    else if (depo.al('kutladi') === '0') rapor.push(['Kutlama tepkisi', 'sustu']);
     if (korMetin) rapor.push(['Koridor (kat -31)', korMetin]);
     if (anomaliSayi) rapor.push(['Temizlenen parazit', anomaliSayi]);
     if (kapiMetin) rapor.push(['Oda kapı beyanı', kapiMetin]);
@@ -294,7 +301,7 @@
       location.href = encodeURIComponent(k);
     };
     $('#f-bastan').onclick = () => {
-      ['perde', 'rapor', 'inis', 'sonuc', 'arkana', 'oda-uzak', 'odasaat', 'koridor_sonuc', 'oda-anomali', 'kapi_durum', 'ses_beyan'].forEach((k) => depo.sil(k));
+      ['perde', 'rapor', 'inis', 'sonuc', 'arkana', 'oda-uzak', 'odasaat', 'koridor_sonuc', 'oda-anomali', 'kapi_durum', 'ses_beyan', 'dilek_tuttu', 'kutladi'].forEach((k) => depo.sil(k));
       location.href = './';
     };
     $('#f-sil').onclick = () => {

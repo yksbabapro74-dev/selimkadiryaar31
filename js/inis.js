@@ -88,8 +88,8 @@
       ol.appendChild(li);
       return s;
     };
-    const son = satir('v31.0', 'bugün', '', true);
-    await Y.daktilo(son, `${adi()} eklendi.`);
+    const son = satir('v31.0', 'DOĞUŞ', '', true);
+    await Y.daktilo(son, `${adi()} doğuş gününe katıldı. Çıkış kapatıldı.`);
     await bekle(1500);
     NOTLAR.forEach(([v, t, m]) => satir(v, t, m));
     await bekle(azalt ? 800 : 4200);
@@ -263,6 +263,13 @@
       if (kapi === 'kapali') ekle('<span class="kim">[04:12] selimkadiryaar31:</span> kapı kapalı değil.');
       else if (kapi === 'acik') ekle('<span class="kim">[04:12] selimkadiryaar31:</span> kapıyı açık bırakmışsın.');
       else if (kapi === 'yok') ekle('<span class="kim">[04:12] selimkadiryaar31:</span> kapı yoksa arkandan gelen ses ne.');
+      if (depo.al('kutladi') === '1') {
+        ekle('<span class="kim">[04:12] selimkadiryaar31:</span> doğuş günümü kutladığın için teşekkürler. hediyeni almaya geliyorum.');
+      } else if (depo.al('dilek_tuttu') === '1') {
+        ekle('<span class="kim">[04:12] selimkadiryaar31:</span> dileğin kabul olmadı. beşinci mum hâlâ yanıyor.');
+      } else {
+        ekle('<span class="kim">[04:12] selimkadiryaar31:</span> bugün doğuş günüm. neden susuyorsun.');
+      }
       await bekle(700);
       karsi.textContent = '(Çevrimdışı)';
       durum.textContent = 'Karşı taraf oturumu kapattı.';

@@ -167,16 +167,17 @@
   // ---------- slayt 1: kimlik ----------
   async function adAdimi() {
     adimYaz(1);
+    const tarih = (window.AYAR && window.AYAR.dogusTarih) ? window.AYAR.dogusTarih() : 'bugün';
     const davetli = D.ad();
     if (davetli && D.var()) {
       $('#k-ad').textContent = davetli;
-      await yaz(`Kayıttaki adın ${davetli}.`);
+      await yaz(`Bugün doğuş günü (${tarih}). Kayıttaki adın ${davetli}.`);
       await bekle(900);
-      await yaz(`Kayıttaki adın ${davetli}. Değiştirilemez.`, { hiz: 0 });
+      await yaz(`Bugün doğuş günü (${tarih}). Kayıttaki adın ${davetli}. Değiştirilemez.`, { hiz: 0 });
       await dugmeler([{ yazi: '[DEVAM ET]', deger: 1 }]);
       return;
     }
-    await yaz('Denek kimliği. Adını gir.');
+    await yaz(`Bugün doğuş günü (${tarih}). Davetsiz geldin. Adını gir.`);
     const f = document.createElement('form');
     f.className = 'k-form';
     f.autocomplete = 'off';
@@ -264,6 +265,10 @@
       await yaz(V.disarisiSoz());
       await bekle(1800);
     }
+    if (depo.al('dilek_tuttu') === '1') {
+      await yaz('Girişte mumları söndürmeye çalıştın. Beşinci mum sönmedi.');
+      await bekle(1700);
+    }
     await yaz('Bulunduğun odanın kapısı şu an kapalı mı?');
     const kapi = await dugmeler([
       { yazi: '[KAPALI]', deger: 'kapali' },
@@ -281,18 +286,26 @@
     await yaz(cevap1);
     await bekle(1500);
 
-    await yaz('Gece yan odadan tanıdık bir ses adını fısıldarsa cevap verir misin?');
-    const sesCevap = await dugmeler([
-      { yazi: '[HAYIR]', deger: 'hayir' },
-      { yazi: '[EVET]', deger: 'evet', ikincil: true },
+    await yaz('Bugün onun doğuş günü. İyi ki doğdun diyecek misin?');
+    const kutla = await dugmeler([
+      { yazi: '[HAYIR — SUS]', deger: '0' },
+      { yazi: '[EVET — KUTLA]', deger: '1', ikincil: true },
     ]);
-    depo.yaz('ses_beyan', sesCevap);
-    await yaz(sesCevap === 'evet' ? 'Yanlış cevap. Protokol II ihlali kaydedildi.' : 'Herkes önce hayır der.');
-    if (sesCevap === 'evet') {
-      Ses.parazit(0.24, 0.11);
-      if (window.CRT) window.CRT.bozulma(220, 0.7);
+    depo.yaz('kutladi', kutla);
+    depo.yaz('ses_beyan', kutla === '1' ? 'evet' : 'hayir');
+    if (kutla === '1') {
+      Ses.kayit('sus', { x: 0.14, z: 0.14, ses: 0.9 });
+      Ses.kayit('vur', { x: -0.2, z: 0.18, ses: 0.85 });
+      Ses.parazit(0.28, 0.14);
+      if (!azalt && window.CRT) {
+        window.CRT.bozulma(320, 1.0);
+        window.CRT.anlik('yuz', 140);
+      }
+      await yaz('YANLIŞ. DOĞUŞ GÜNÜNDE KONUŞANA BİZZAT YANIT VERİR. PROTOKOL II İHLALİ.');
+    } else {
+      await yaz('Doğru karar. Nefesini de tut.');
     }
-    await bekle(1400);
+    await bekle(1500);
   }
 
   // ---------- slayt 4: canlı biyometrik kamera taraması ----------
@@ -521,8 +534,8 @@
       parazit = performance.now() + 280;
     }
     const hedefAd = D.ad();
-    if (hedefAd) Ses.soyle(`${hedefAd}. arkana bakma.`, 0.5);
-    await yaz('Biyometrik iz eşleşti (%98,4). Kaset geri sarılıyor.', { hiz: 0 });
+    Ses.soyle(hedefAd ? `${hedefAd}. bugün doğuş günüm. arkana bakma.` : 'bugün doğuş günüm. arkana bakma.', 0.5);
+    await yaz('Biyometrik iz eşleşti (%98,4). Doğuş kaseti geri sarılıyor.', { hiz: 0 });
     await bekle(1500);
     await Y.gec('inis', 1200, 700);
   });

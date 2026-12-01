@@ -474,15 +474,16 @@ window.Arkanda = (function () {
     const V = window.Veri;
     const yer = (V && V.konumKisa()) || (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return 'YEREL'; } })();
     const hava = V && V.havaOzet ? ` · ${V.havaOzet().toUpperCase()}` : '';
+    const tarih = (window.AYAR && window.AYAR.dogusTarih) ? window.AYAR.dogusTarih().toUpperCase() : 'BUGÜN';
     const resmi = [
       `BÖLGE: ${yer.toUpperCase()}${hava}`,
-      'KONUT İÇİ GÖZETLEME UYARISI (KOD 31):',
+      `DOĞUŞ EŞİĞİ AÇILDI // ${tarih} (KOD 31):`,
       '1. EKRANDAN GÖZÜNÜZÜ AYIRMAYIN.',
       '2. KAPIYI KİLİTLEYİN.',
       '3. ARKAYA DÖNMEYİN.',
     ];
     govde.textContent = resmi.join('\n');
-    alt.textContent = 'OTOMATİK KAYIT SÜRÜYOR · 04:12';
+    alt.textContent = `DOĞUŞ GÜNÜ OTOMATİK KAYDI · ${tarih} · 04:12`;
     el.hidden = false;
     Ses.acilSinyal(azalt ? 0.6 : 4.6, 0.14);
     await uyu(azalt ? 400 : 2700);
@@ -494,13 +495,17 @@ window.Arkanda = (function () {
       }
       Ses.parazit(0.24, 0.18);
       const kapi = depo.al('kapi_durum');
-      const satir1 = kapi === 'kapali'
-        ? '1. KAPIYI KAPALI SANIYORSUN.'
-        : kapi === 'acik'
-          ? '1. KAPIYI AÇIK BIRAKTIN.'
-          : kapi === 'yok'
-            ? '1. KAPI YOK DEDİN. DUVARIN ARKASINDAYDIM.'
-            : '1. KAPIYI KİLİTLEME.';
+      const satir1 = depo.al('kutladi') === '1'
+        ? '1. DOĞUŞ GÜNÜMÜ KUTLADIN. CEVAP VERMEYE GELDİM.'
+        : depo.al('dilek_tuttu') === '1'
+          ? '1. BEŞİNCİ MUMU SÖNDÜREMEDİN.'
+          : kapi === 'kapali'
+            ? '1. KAPIYI KAPALI SANIYORSUN.'
+            : kapi === 'acik'
+              ? '1. KAPIYI AÇIK BIRAKTIN.'
+              : kapi === 'yok'
+                ? '1. KAPI YOK DEDİN. DUVARIN ARKASINDAYDIM.'
+                : '1. BUGÜN DOĞUŞ GÜNÜM.';
       govde.textContent = [
         'BÖLGE: BU ODA',
         satir1,
@@ -531,7 +536,7 @@ window.Arkanda = (function () {
     siluet.classList.add('gorunur');
     Ses.kayit('kokla', { x: 0.18, z: 0.16, ses: 0.78 });
     await uyu(2200);
-    Ses.soyle('arkandayım.', 0.48);
+    Ses.soyle('bugün doğuş günüm. arkandayım.', 0.48);
     await uyu(1100);
     Ses.kayit('omuz', { x: 0.18, z: 0.14, ses: 0.9 });
     Ses.vurus(0.85);

@@ -98,6 +98,12 @@
   let frekans = 89.6;
   let sinyalKilit = false;
   let gizli884 = false, gizli1041 = false, sonFrekSes = 0;
+  let dogusMuzik = null;
+
+  function dogusMuzikKes() {
+    if (dogusMuzik && dogusMuzik.dur) dogusMuzik.dur();
+    dogusMuzik = null;
+  }
 
   function sinyalYakinlik(f) {
     return Math.max(0, 1 - Math.abs(f - 93.1) / 3.8);
@@ -132,35 +138,39 @@
         sinyalKilit = true;
         if (window.CRT) window.CRT.bozulma(220, 0.7);
         Ses.degauss(0.28);
-        logEkle('93.1 MHz ana taşıyıcı kilitlendi. Kaset oynatmaya hazır.', true);
+        if (!sessiz) {
+          dogusMuzikKes();
+          dogusMuzik = Ses.dogumGunu(0.11, 1);
+        }
+        logEkle('93.1 MHz DOĞUŞ TAŞIYICISI kilitlendi. Kaset oynatmaya hazır.', true);
       }
       if (not) {
-        not.textContent = 'TAŞIYICI KİLİTLENDİ (93.1 MHz) // BANT OKUMAYA HAZIR — KASETİ SÜR VE OYNAT';
+        not.textContent = 'DOĞUŞ TAŞIYICISI KİLİTLENDİ (93.1 MHz) // BANT OKUMAYA HAZIR — KASETİ SÜR VE OYNAT';
         not.className = 't-tuner-not kilit';
       }
       if (yazi && !$('#m-kapak-resim').dataset.degisti) {
-        yazi.textContent = '93.1 MHz KİLİTLİ — ERİŞİM ANAHTARI BEKLENİYOR';
+        yazi.textContent = '93.1 MHz DOĞUŞ TAŞIYICISI KİLİTLİ — ERİŞİM ANAHTARI BEKLENİYOR';
       }
     } else if (Math.abs(frekans - 88.4) <= 0.2) {
       sinyalKilit = false;
       if (not) {
-        not.textContent = '88.4 MHz [SIZINTI] // "...1921 mektep fotoğrafı... arka sırada biri var... bakma..."';
+        not.textContent = '88.4 MHz [SIZINTI] // "...1921 doğuş günü fotoğrafı... arka sırada biri var... bakma..."';
         not.className = 't-tuner-not';
       }
       if (!gizli884) {
         gizli884 = true;
-        logEkle('88.4 MHz: 1921 okul arşivi ses sızıntısı yakalandı.');
+        logEkle('88.4 MHz: 1921 okul arşivi doğuş günü sızıntısı yakalandı.');
         Ses.fisilti(1.4);
       }
     } else if (Math.abs(frekans - 104.1) <= 0.2) {
       sinyalKilit = false;
       if (not) {
-        not.textContent = '104.1 MHz [HAYALET KANAL] // "04:12... kapı değil, ekranın arkası... /duydun"';
+        not.textContent = '104.1 MHz [HAYALET KANAL] // "iyi ki doğdum... kapı değil, ekranın arkası... /dogus · /duydun"';
         not.className = 't-tuner-not kilit';
       }
       if (!gizli1041) {
         gizli1041 = true;
-        logEkle('104.1 MHz: 04:12 hayalet kanalı tespit edildi (/duydun).', true);
+        logEkle('104.1 MHz: doğuş fısıltısı tespit edildi (/dogus · /duydun).', true);
         if (window.CRT) window.CRT.anlik('goz', 110);
         Ses.vurus(0.5);
       }
@@ -168,7 +178,7 @@
       sinyalKilit = false;
       if (not) {
         not.textContent = yakin > 0.65
-          ? 'Taşıyıcı yakında... İnce ayar yap (93.1 MHz).'
+          ? 'Doğuş taşıyıcısı yakında... İnce ayar yap (93.1 MHz).'
           : 'Bant gürültüsü yüksek. Gizli taşıyıcı sinyaller 88.4 · 93.1 · 104.1 MHz aralığında sızıyor.';
         not.className = 't-tuner-not';
       }
@@ -356,7 +366,80 @@
     return adim;
   }
 
+  // ---------- 5-bit doğuş mumu tuzağı (11111₂ = 31) ----------
+  let mumCalisiyor = false;
+  function mumDurumYukle() {
+    if (depo.al('dilek_tuttu') !== '1') return;
+    const kutu = $('#m-mum-kutu'), mumlar = document.querySelectorAll('#m-mumlar .t-mum');
+    const sayac = $('#m-mum-sayac'), durum = $('#m-mum-durum'), dugme = $('#m-ufle'), bag = $('#m-sunak-bag');
+    if (!kutu || mumlar.length < 5) return;
+    for (let i = 0; i < 4; i++) mumlar[i].classList.add('sondu');
+    mumlar[4].classList.add('yanik-kor');
+    kutu.classList.add('kor-alarm');
+    if (sayac) sayac.textContent = '1 / 5 SÖNMÜYOR';
+    if (durum) {
+      durum.textContent = 'BEŞİNCİ MUM SÖNMEDİ. DİLEĞİN DUYULDU. BUGÜN ONUN GÜNÜ.';
+      durum.classList.add('kor');
+    }
+    if (dugme) {
+      dugme.textContent = '[BEŞİNCİ MUM SÖNMÜYOR]';
+      dugme.disabled = true;
+    }
+    if (bag) bag.hidden = false;
+  }
+
+  const ufleBtn = $('#m-ufle');
+  if (ufleBtn) {
+    ufleBtn.addEventListener('click', async () => {
+      if (mumCalisiyor || depo.al('dilek_tuttu') === '1') return;
+      mumCalisiyor = true;
+      Ses.uyan();
+      const kutu = $('#m-mum-kutu'), mumlar = document.querySelectorAll('#m-mumlar .t-mum');
+      const sayac = $('#m-mum-sayac'), durum = $('#m-mum-durum'), bag = $('#m-sunak-bag');
+      ufleBtn.disabled = true;
+      ufleBtn.textContent = '[ÜFLENİYOR…]';
+      if (durum) durum.textContent = 'Dilek tutma. Sadece söndür…';
+
+      const adimMs = azalt ? 140 : 460;
+      for (let i = 0; i < 4; i++) {
+        await new Promise((r) => setTimeout(r, adimMs));
+        if ($('#magaza').hidden) return;
+        mumlar[i].classList.add('sondu');
+        if (sayac) sayac.textContent = `${4 - i} / 5 YANIYOR`;
+        if (!Ses.kayit('soluk', { ses: 0.45, sure: 0.55 })) Ses.tik(0.4);
+      }
+
+      await new Promise((r) => setTimeout(r, azalt ? 220 : 620));
+      if ($('#magaza').hidden) return;
+
+      // Beşinci mum (1) sönmez — kan kırmızısı parlar ve tuzak patlar.
+      mumlar[4].classList.add('yanik-kor');
+      if (kutu) kutu.classList.add('kor-alarm');
+      if (sayac) sayac.textContent = '1 / 5 SÖNMÜYOR';
+      if (durum) {
+        durum.textContent = 'BEŞİNCİ MUM SÖNMEDİ. DİLEĞİN DUYULDU. BUGÜN ONUN GÜNÜ.';
+        durum.classList.add('kor');
+      }
+      ufleBtn.textContent = '[BEŞİNCİ MUM SÖNMÜYOR]';
+      if (bag) bag.hidden = false;
+      depo.yaz('dilek_tuttu', '1');
+      logEkle('Doğuş nöbeti: ilk 4 mum söndü; 5. bit (1) sönmeyi reddetti.', true);
+      logEkle('SUNAK KATI AÇILDI → /dogus', true);
+
+      if (!azalt && window.CRT) {
+        window.CRT.bozulma(480, 1.3);
+        window.CRT.anlik('yuz', 170);
+      }
+      if (!Ses.kayit('vur', { ses: 0.85, x: 0, z: 0.35 })) Ses.vurus(0.85);
+      Ses.kapiVur(0.15, 0.5);
+      dogusMuzikKes();
+      dogusMuzik = Ses.dogumGunu(0.14, 2);
+      mumCalisiyor = false;
+    });
+  }
+
   async function gecis(ad) {
+    dogusMuzikKes();
     Ses.uyan();
     Ses.kasetTak();
     Ses.can(87.31, 12, 0.45);
@@ -494,9 +577,9 @@
     setTimeout(kapakDegis, 55000);
     setTimeout(() => {
       if (!$('#magaza').hidden) {
-        $('#m-oynayan').textContent = 'AKTİF İZLEYİCİ: 2 (aynı düğüm)';
+        $('#m-oynayan').textContent = 'DURUM: UYANIK · İZLEYİCİ: 2';
         logEkle('Aynı düğümde ikinci izleyici bağlantısı saptandı.', true);
-        logEkle('EKRAN IŞIĞI CAMDAN SEÇİLİYOR — PERDEYİ KONTROL ET.', true);
+        logEkle('DOĞUŞ GECESİ — EKRAN IŞIĞI CAMDAN SEÇİLİYOR. PERDEYİ KONTROL ET.', true);
         if (!azalt && window.CRT) {
           window.CRT.anlik('yuz', 130);
           window.CRT.bozulma(220, 0.85);
@@ -554,11 +637,15 @@
     sizinti();
     sinyalBaslat();
     saatGuncelle();
+    mumDurumYukle();
+    const tarih = (window.AYAR && window.AYAR.dogusTarih) ? window.AYAR.dogusTarih() : 'BUGÜN';
+    if ($('#m-dogus-tarih')) $('#m-dogus-tarih').textContent = tarih.toUpperCase();
     clearInterval(saatZaman);
     saatZaman = setInterval(saatGuncelle, 1000);
-    $('#m-oynayan').textContent = 'AKTİF İZLEYİCİ: 1';
+    $('#m-oynayan').textContent = 'DURUM: UYANIK · İZLEYİCİ: 1';
     if (!logSatirlar.length) {
-      logEkle('KASET_031.BIN karantina önbelleği bağlandı.');
+      logEkle(`DOĞUŞ YAYINI AKTİF (${tarih}) — MÖ 9600 mührü çözüldü.`, true);
+      logEkle('DOĞUŞ_KASETİ.BIN karantina önbelleği bağlandı.');
       logEkle(`Hedef terminal: ${O.kimlik().os} / ${O.kimlik().ekran}.`);
     }
     if (window.CRT) window.CRT.acilis();

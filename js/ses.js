@@ -1452,6 +1452,16 @@ window.Ses = (function () {
     frekansSes: canli((yakin) => motor.frekansSes(yakin)),
     sonar: canli((yakinda) => motor.sonar(yakinda)),
     fenerTik: canli(() => motor.fenerTik()),
+    // Bozuk, ağır ve uğursuz minör/Frigyen "İyi Ki Doğdun" müzik kutusu (her turda biraz daha pesleşir ve kırılır).
+    dogumGunu: canli((ses, tur) => {
+      const MELODI = [
+        [67, 1], [67, 1], [68, 2], [67, 2], [72, 2], [71, 4], [0, 1],
+        [67, 1], [67, 1], [68, 2], [67, 2], [73, 2], [72, 4], [0, 1],
+        [67, 1], [67, 1], [78, 2], [75, 2], [72, 2], [71, 2], [68, 4], [0, 1],
+        [77, 1], [77, 1], [75, 2], [72, 2], [73, 2], [72, 5], [0, 2],
+      ];
+      return motor.kutu(MELODI, { adim: 0.34, yavas: 1.008, tur: tur || 2, ses: ses === undefined ? 0.14 : ses, kirik: 0.04 });
+    }),
     // Çevrimdışı ölçüm için
     _Motor: Motor,
     _baglam: () => c,

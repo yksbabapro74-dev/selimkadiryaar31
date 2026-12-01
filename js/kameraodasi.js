@@ -250,9 +250,9 @@
         c.font = `${Math.round(H * 0.08)}px VT323, monospace`;
         c.fillStyle = Math.sin(n / 90) > 0 ? '#f0201a' : '#e8e8e8';
         c.textAlign = 'center';
-        c.fillText(`KAYIT HATASI // ${ad} // ${yer}`, W / 2, H * 0.48);
+        c.fillText(`İYİ Kİ DOĞDUN // ${ad} // ${yer}`, W / 2, H * 0.48);
         c.fillStyle = '#e8e8e8';
-        c.fillText('ARKANA BAKMA', W / 2, H * 0.58);
+        c.fillText('BEŞİNCİ MUM SÖNMEDİ', W / 2, H * 0.58);
         c.textAlign = 'left';
       }
     } else if (a.tip === 'suret') {
@@ -530,7 +530,8 @@
       if (yol === 6) {
         Ses.kayit('kumas2', { x: -1.2, z: 0.9, ses: 0.5, yanki: 0.3 });
         const kapi = depo.al('kapi_durum');
-        if (kapi === 'kapali') notYaz('Kapıyı kapalı sanıyordun. HOL kamerasına bak.');
+        if (depo.al('kutladi') === '1') notYaz('Doğuş gününü kutlamıştın. Kapına kadar geldi (HOL).');
+        else if (kapi === 'kapali') notYaz('Kapıyı kapalı sanıyordun. HOL kamerasına bak.');
         else if (kapi === 'acik') notYaz('Kapıyı açık bırakmıştın. HOL\'e girdi.');
       }
       if (yol === 7) Ses.kayit('kazima', { x: 0.9, z: 1.3, ses: 0.5, yanki: 0.4 });
@@ -696,8 +697,8 @@
       girisIs.textContent = '';
       const kamera = B.hazirMi();
       const satirlar = [
-        'GÖZETLEME İSTASYONU // VARDİYA 03:41 – 04:12',
-        'Dışarıdan içeri yürüyen bir şey var. Yalnızca izlediğin kamerada durur.',
+        'DOĞUŞ GECESİ NÖBETİ // VARDİYA 03:41 – 04:12',
+        'Bugün doğuş günü. Normalden daha yakın; yalnızca izlediğin kamerada durur.',
         kamera ? 'Gözünü kırptığında veya yüzünü çevirdiğinde ilerler.' : 'Odak gücü dolduğunda bir oda geri çekilir.',
         'Yan kameralarda parazit başlarsa seçip temizle (Boşluk). Konum için Akustik Sonar (Q), son anda Kapı Şalteri (F) kullan.',
         '16. kamera bu oda.',
